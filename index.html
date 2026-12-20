@@ -7,10 +7,30 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <main>
-      <h1>Seedown</h1>
-      <p class="muted">A minimal Markdown editor. The editor is on its way.</p>
-    </main>
+    <div id="app">
+      <header id="topbar">
+        <div id="tabbar" aria-label="Open files"></div>
+        <button id="tabbar-new" type="button" title="New file (Ctrl+N)">+</button>
+        <div id="mode-switch" role="group" aria-label="View mode">
+          <button id="mode-edit" type="button">Edit</button>
+          <button id="mode-preview" type="button">Preview</button>
+        </div>
+      </header>
+      <div id="panes">
+        <div id="editor-host" hidden></div>
+        <div id="preview" class="markdown-body" hidden></div>
+        <div id="empty" hidden>
+          <h1>Seedown</h1>
+          <p class="muted">A minimal Markdown editor.</p>
+          <div class="empty-actions">
+            <button id="empty-new" type="button" class="btn primary">
+              New File
+            </button>
+            <button id="empty-open" type="button" class="btn">Open…</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
