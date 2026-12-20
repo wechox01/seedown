@@ -29,6 +29,16 @@ import { activeTab, mode, notify, type Tab } from "./state";
 
 let view: EditorView | undefined;
 
+/** Activity listeners run after every editor update: cursor and scroll moves. */
+type ActivityListener = () => void;
+const activityListeners = new Set<ActivityListener>();
+
+/** onEditorActivity calls fn after every editor update and unsubscribes on call. */
+export function onEditorActivity(fn: ActivityListener): () => void {
+  activityListeners.add(fn);
+  return () => activityListeners.delete(fn);
+}
+
 function onUpdate(update: import("@codemirror/view").ViewUpdate): void {
   const tab = activeTab();
   if (!tab) return;
@@ -37,6 +47,7 @@ function onUpdate(update: import("@codemirror/view").ViewUpdate): void {
     tab.dirty = true;
     notify();
   }
+  for (const fn of activityListeners) fn();
 }
 
 const extensions = [
@@ -92,4 +103,22 @@ export function refreshEditor(): void {
   if (!view) return;
   view.requestMeasure();
   if (mode === "edit") view.focus();
+}
+
+/** cursorLine returns the 1-based line the primary cursor sits on. */
+export function cursorLine(): number {
+  if (!view) return 0;
+  return view.state.doc.lineAt(view.state.selection.main.head).number;
+}
+
+/** scrollToLine moves the cursor to line and scrolls it to the top. */
+export function scrollToLine(line: number): void {
+  if (!view) return;
+  const clamped = Math.max(1, Math.min(line, view.state.doc.lines));
+  const pos = view.state.doc.line(clamped).from;
+  view.dispatch({
+    selection: { anchor: pos },
+    effects: EditorView.scrollIntoView(pos, { y: "start" }),
+  });
+  view.focus();
 }

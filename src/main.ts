@@ -5,6 +5,7 @@ import { AppStateService, SettingsService, type Settings } from "./mygo";
 import { mode, onChange, setMode, tabs } from "./state";
 import { initEditor } from "./editor";
 import { initUI } from "./ui";
+import { initTOC, toggleTOC } from "./toc";
 import {
   applySettings,
   closeActiveTab,
@@ -40,6 +41,7 @@ const settings = await SettingsService.load();
 applySettings(settings);
 initEditor(document.getElementById("editor-host")!);
 initUI();
+initTOC();
 applyEditorFont(settings);
 
 // The first launch opens an untitled tab with a Markdown tour.
@@ -81,6 +83,12 @@ window.addEventListener("keydown", (e) => {
     case "e":
       e.preventDefault();
       setMode(mode === "edit" ? "preview" : "edit");
+      break;
+    case "t":
+      if (e.shiftKey) {
+        e.preventDefault();
+        toggleTOC();
+      }
       break;
   }
 });

@@ -19,6 +19,17 @@ const md = new MarkdownIt({
   highlight,
 }).use(katex);
 
+// Every heading keeps the source line it starts on, so the outline can
+// scroll the preview to a heading. DOMPurify keeps data-* attributes.
+md.core.ruler.push("seedown_heading_lines", (state) => {
+  for (const token of state.tokens) {
+    if (token.type === "heading_open" && token.map) {
+      token.attrSet("data-line", String(token.map[0] + 1));
+    }
+  }
+  return true;
+});
+
 function highlight(source: string, lang: string): string {
   if (lang && hljs.getLanguage(lang)) {
     try {
