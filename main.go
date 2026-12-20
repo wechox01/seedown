@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"seedown/internal/fileio"
+	"seedown/internal/images"
 	"seedown/internal/settings"
 )
 
@@ -20,6 +21,10 @@ func main() {
 	mygo.Bind(preferences)
 
 	mygo.App.WhenReady(func() {
+		// The preview loads local images from this scheme.
+		if err := images.Register(); err != nil {
+			log.Printf("register the %s protocol: %v", images.Scheme, err)
+		}
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Seedown",
 			Width:           960,
