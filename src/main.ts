@@ -18,6 +18,7 @@ import {
   saveAllDirty,
 } from "./tabs";
 import { confirmUnsaved } from "./modal";
+import { openSettings } from "./settings-ui";
 import { WELCOME } from "./welcome";
 
 declare global {
@@ -27,6 +28,9 @@ declare global {
     /** The e2e harness reads the active document, since the editor
      * renders only the visible part of it into the DOM. */
     __seedownDoc?: () => string;
+    /** The e2e harness fakes a file path on the active tab to check
+     * the status bar's path formatting. */
+    __seedownSetPath?: (path: string) => void;
   }
 }
 
@@ -41,6 +45,13 @@ newTab(WELCOME);
 
 // The e2e harness reads the active document through this hook.
 window.__seedownDoc = () => activeTab()?.state.doc.toString() ?? "";
+window.__seedownSetPath = (path) => {
+  const tab = activeTab();
+  if (tab) {
+    tab.path = path;
+    notify();
+  }
+};
 
 // The Go side refuses to close the window while tabs are unsaved.
 let lastUnsaved: boolean | null = null;
@@ -91,8 +102,14 @@ window.addEventListener("keydown", (e) => {
       if (mode === "edit" && activeTab()) openSearch(key === "h");
       break;
     }
+    case ",":
+      e.preventDefault();
+      openSettings();
+      break;
   }
 });
+
+document.getElementById("settings-open")?.addEventListener("click", openSettings);
 
 window.__seedownQuitConfirm = async () => {
   const choice = await confirmUnsaved("Quit with unsaved changes?");
