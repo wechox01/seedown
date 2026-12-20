@@ -2,8 +2,9 @@
 // wires the keyboard shortcuts and the quit confirmation.
 
 import { AppStateService, SettingsService, type Settings } from "./mygo";
-import { mode, onChange, setMode, tabs } from "./state";
+import { activeTab, mode, notify, onChange, setMode, tabs } from "./state";
 import { initEditor } from "./editor";
+import { openSearch } from "./search";
 import { initUI } from "./ui";
 import { initTOC, toggleTOC } from "./toc";
 import { initStatusbar } from "./statusbar";
@@ -23,6 +24,9 @@ declare global {
   interface Window {
     /** The window's OnClose handler asks the page to confirm unsaved tabs. */
     __seedownQuitConfirm?: () => Promise<void>;
+    /** The e2e harness reads the active document, since the editor
+     * renders only the visible part of it into the DOM. */
+    __seedownDoc?: () => string;
   }
 }
 
@@ -48,6 +52,9 @@ applyEditorFont(settings);
 
 // The first launch opens an untitled tab with a Markdown tour.
 newTab(WELCOME);
+
+// The e2e harness reads the active document through this hook.
+window.__seedownDoc = () => activeTab()?.state.doc.toString() ?? "";
 
 // The Go side refuses to close the window while tabs are unsaved.
 let lastUnsaved: boolean | null = null;
@@ -92,6 +99,12 @@ window.addEventListener("keydown", (e) => {
         toggleTOC();
       }
       break;
+    case "f":
+    case "h": {
+      e.preventDefault();
+      if (mode === "edit" && activeTab()) openSearch(key === "h");
+      break;
+    }
   }
 });
 

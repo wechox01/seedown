@@ -26,8 +26,14 @@ import {
 } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { activeTab, mode, notify, type Tab } from "./state";
+import { searchPanelExtension } from "./search";
 
 let view: EditorView | undefined;
+
+/** getEditorView returns the single editor view, or undefined before init. */
+export function getEditorView(): EditorView | undefined {
+  return view;
+}
 
 /** Activity listeners run after every editor update: cursor and scroll moves. */
 type ActivityListener = () => void;
@@ -64,6 +70,7 @@ const extensions = [
   syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
   highlightActiveLine(),
   highlightSelectionMatches(),
+  searchPanelExtension(),
   rectangularSelection(),
   crosshairCursor(),
   EditorView.lineWrapping,
