@@ -1,9 +1,18 @@
-// App entry: loads the settings, builds the editor and the shell.
+// App entry: loads the settings, builds the editor and the shell and
+// wires the keyboard shortcuts.
 
 import { SettingsService, type Settings } from "./mygo";
+import { mode, setMode } from "./state";
 import { initEditor } from "./editor";
 import { initUI } from "./ui";
-import { applySettings, newTab } from "./tabs";
+import {
+  applySettings,
+  closeActiveTab,
+  newTab,
+  openFiles,
+  saveActiveTab,
+  saveActiveTabAs,
+} from "./tabs";
 import { WELCOME } from "./welcome";
 
 const DEFAULT_FONT =
@@ -26,3 +35,33 @@ applyEditorFont(settings);
 
 // The first launch opens an untitled tab with a Markdown tour.
 newTab(WELCOME);
+
+window.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (document.querySelector(".modal-backdrop")) return; // a dialog owns the keys
+  const key = e.key.toLowerCase();
+  switch (key) {
+    case "o":
+      e.preventDefault();
+      void openFiles();
+      break;
+    case "s": {
+      e.preventDefault();
+      if (e.shiftKey) void saveActiveTabAs();
+      else void saveActiveTab();
+      break;
+    }
+    case "w":
+      e.preventDefault();
+      void closeActiveTab();
+      break;
+    case "n":
+      e.preventDefault();
+      newTab();
+      break;
+    case "e":
+      e.preventDefault();
+      setMode(mode === "edit" ? "preview" : "edit");
+      break;
+  }
+});
