@@ -6,6 +6,7 @@ import { mode, onChange, setMode, tabs } from "./state";
 import { initEditor } from "./editor";
 import { initUI } from "./ui";
 import { initTOC, toggleTOC } from "./toc";
+import { initStatusbar } from "./statusbar";
 import {
   applySettings,
   closeActiveTab,
@@ -42,6 +43,7 @@ applySettings(settings);
 initEditor(document.getElementById("editor-host")!);
 initUI();
 initTOC();
+initStatusbar(settings);
 applyEditorFont(settings);
 
 // The first launch opens an untitled tab with a Markdown tour.

@@ -299,6 +299,39 @@ body {
   color: var(--muted);
 }
 
+/* ---- Status bar ---- */
+
+#statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 24px;
+  padding: 3px 12px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#statusbar[hidden] {
+  display: none;
+}
+
+#sb-mode {
+  font-weight: 600;
+}
+
+#sb-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#sb-spacer {
+  flex: 1;
+}
+
 #empty {
   display: grid;
   place-content: center;
