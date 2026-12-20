@@ -20,6 +20,11 @@ Inline styles: *italic*, **bold**, ***bold italic***, \`inline code\`,
    - another one
 3. Back to the ordered list
 
+Task lists track what is left:
+
+- [x] write the outline
+- [ ] write the text
+
 ## Quotes
 
 > Blockquotes hold a pull quote or a note.

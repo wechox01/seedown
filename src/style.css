@@ -601,6 +601,18 @@ body {
   margin: 0.2em 0;
 }
 
+.markdown-body .task-list-item {
+  list-style: none;
+  margin-left: -1.4em;
+}
+
+.markdown-body .task-list-item-checkbox {
+  accent-color: var(--accent);
+  margin: 0 0.45em 0 0;
+  position: relative;
+  top: 2px;
+}
+
 .markdown-body blockquote {
   margin: 1em 0;
   padding: 0.2em 1.1em;
