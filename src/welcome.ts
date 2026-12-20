@@ -56,6 +56,10 @@ $$
 
 gets its own centered block.
 
+Footnotes live at the bottom of the page[^1].
+
+[^1]: Like this one — click the reference to jump here.
+
 ---
 
 Write Markdown on the left, read it on the right.

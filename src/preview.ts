@@ -1,11 +1,12 @@
 // The preview pipeline: markdown-it renders the CommonMark source with
-// task lists, KaTeX math and highlight.js code colors, DOMPurify
-// cleans the HTML and local image paths get rewritten to the seedown-img://
-// scheme.
+// task lists, footnotes, KaTeX math and highlight.js code colors,
+// DOMPurify cleans the HTML and local image paths get rewritten to the
+// seedown-img:// scheme.
 
 import MarkdownIt from "markdown-it";
 import { katex } from "@mdit/plugin-katex";
 import { tasklist } from "@mdit/plugin-tasklist";
+import { footnote } from "@mdit/plugin-footnote";
 import DOMPurify from "dompurify";
 import hljs from "highlight.js/lib/common";
 // Code colors follow the page's scheme: the two themes load inside media
@@ -19,7 +20,7 @@ const md = new MarkdownIt({
   html: false,
   linkify: true,
   highlight,
-}).use(katex).use(tasklist);
+}).use(katex).use(tasklist).use(footnote);
 
 // Every heading keeps the source line it starts on, so the outline can
 // scroll the preview to a heading. DOMPurify keeps data-* attributes.

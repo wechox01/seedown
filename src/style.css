@@ -613,6 +613,19 @@ body {
   top: 2px;
 }
 
+.markdown-body .footnotes-sep {
+  margin-top: 2em;
+}
+
+.markdown-body .footnotes {
+  font-size: 0.9em;
+  color: var(--muted);
+}
+
+.markdown-body .footnote-backref {
+  margin-left: 0.3em;
+}
+
 .markdown-body blockquote {
   margin: 1em 0;
   padding: 0.2em 1.1em;
