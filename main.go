@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo"
 
+	"seedown/internal/appstate"
 	"seedown/internal/fileio"
 	"seedown/internal/images"
 	"seedown/internal/settings"
@@ -17,15 +18,17 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	state := &appstate.AppStateService{}
 	mygo.Bind(fileio.FileService{})
 	mygo.Bind(preferences)
+	mygo.Bind(state)
 
 	mygo.App.WhenReady(func() {
 		// The preview loads local images from this scheme.
 		if err := images.Register(); err != nil {
 			log.Printf("register the %s protocol: %v", images.Scheme, err)
 		}
-		mygo.NewWindow(mygo.WindowOptions{
+		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Seedown",
 			Width:           960,
 			Height:          640,
@@ -37,6 +40,19 @@ func main() {
 			// The frontend: devUrl during `mygo dev`, frontendDist
 			// embedded by `mygo build` otherwise (see mygo.json).
 			URL: "/",
+		})
+		win.OnClose(func(e *mygo.CloseEvent) {
+			if !state.Unsaved() {
+				return
+			}
+			// The page knows the open tabs: let it ask the user what to
+			// do with the unsaved ones before the window goes away.
+			e.PreventDefault()
+			go func() {
+				if _, err := win.Page().Eval("window.__seedownQuitConfirm?.()"); err != nil {
+					log.Printf("ask the page about unsaved tabs: %v", err)
+				}
+			}()
 		})
 	})
 	if err := mygo.App.Run(); err != nil {

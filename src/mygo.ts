@@ -77,3 +77,19 @@ export const SettingsService = {
   /** Save stores st, replacing the file atomically. */
   save: bind<[Settings], void>("SettingsService.Save", (st: Settings) => [st]),
 } as const;
+
+/**
+ * AppStateService tracks unsaved editor tabs and closes the window on the
+ * frontend's behalf once it decided what to do with them.
+ */
+export const AppStateService = {
+  /**
+   * CloseWindow closes the window of the calling page, asking OnClose
+   * listeners as a user close would.
+   */
+  closeWindow: bind<[], void>("AppStateService.CloseWindow", () => []),
+  /** SetUnsaved records whether any editor tab has unsaved changes. */
+  setUnsaved: bind<[boolean], void>("AppStateService.SetUnsaved", (unsaved: boolean) => [unsaved]),
+  /** Unsaved reports whether any editor tab has unsaved changes. */
+  unsaved: bind<[], boolean>("AppStateService.Unsaved", () => []),
+} as const;
