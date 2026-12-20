@@ -1,0 +1,140 @@
+// Tab lifecycle: opening, saving and closing the documents the user
+// works on. The backend owns the file dialogs, encodings and newlines;
+// the tab remembers what a file needs to be saved with.
+
+import {
+  FileService,
+  type Newline,
+  type OpenedFile,
+  type Settings,
+} from "./mygo";
+import { addTab, activeTab, notify, removeTab, tabs, type Tab } from "./state";
+import { createState } from "./editor";
+import { alertError, confirmUnsaved } from "./modal";
+
+let defaultNewline: Newline = "LF";
+
+/** applySettings stores the settings new tabs start from. */
+export function applySettings(settings: Settings): void {
+  defaultNewline = settings.defaultNewline;
+}
+
+/** tabTitle returns the name the tab shows. */
+export function tabTitle(tab: Tab): string {
+  if (!tab.path) return "Untitled";
+  const parts = tab.path.replace(/\\/g, "/").split("/");
+  return parts[parts.length - 1] || tab.path;
+}
+
+/** newTab opens an untitled tab holding content. */
+export function newTab(content = ""): Tab {
+  return addTab({
+    path: "",
+    encoding: "utf-8",
+    newline: defaultNewline,
+    state: createState(content),
+    scrollTop: 0,
+    dirty: false,
+  });
+}
+
+/** openFiles asks the user for files and opens each in a tab. */
+export async function openFiles(): Promise<void> {
+  let files: OpenedFile[];
+  try {
+    files = await FileService.open();
+  } catch (err) {
+    await alertError("Open Failed", String(err));
+    return;
+  }
+  for (const file of files) {
+    addTab({
+      path: file.path,
+      encoding: file.encoding,
+      newline: file.newline,
+      state: createState(file.content),
+      scrollTop: 0,
+      dirty: false,
+    });
+  }
+}
+
+/** saveTab writes the tab's content with its encoding and newline. */
+export async function saveTab(tab: Tab): Promise<boolean> {
+  if (!tab.path) return saveTabAs(tab);
+  try {
+    await FileService.save({
+      path: tab.path,
+      content: tab.state.doc.toString(),
+      encoding: tab.encoding,
+      newline: tab.newline,
+    });
+  } catch (err) {
+    await alertError("Save Failed", String(err));
+    return false;
+  }
+  tab.dirty = false;
+  notify();
+  return true;
+}
+
+/** saveTabAs asks where to write the tab's content. */
+export async function saveTabAs(tab: Tab): Promise<boolean> {
+  let path: string;
+  try {
+    path = await FileService.saveAs({
+      path: tab.path || "Untitled.md",
+      content: tab.state.doc.toString(),
+      encoding: tab.encoding,
+      newline: tab.newline,
+    });
+  } catch (err) {
+    await alertError("Save As Failed", String(err));
+    return false;
+  }
+  if (!path) return false; // the user canceled the dialog
+  tab.path = path;
+  tab.dirty = false;
+  notify();
+  return true;
+}
+
+/** saveAllDirty saves every tab with unsaved changes, in tab order. */
+export async function saveAllDirty(): Promise<boolean> {
+  for (const tab of tabs) {
+    if (tab.dirty && !(await saveTab(tab))) return false;
+  }
+  return true;
+}
+
+/** closeTab closes the tab, asking first when it has unsaved changes. */
+export async function closeTab(id: number): Promise<void> {
+  const tab = tabs.find((t) => t.id === id);
+  if (!tab) return;
+  if (tab.dirty) {
+    const choice = await confirmUnsaved(
+      `Save changes to “${tabTitle(tab)}” before closing?`,
+    );
+    if (choice === "cancel") return;
+    if (choice === "save" && !(await saveTab(tab))) return;
+  }
+  removeTab(id);
+}
+
+/** closeActiveTab closes the tab the user works in. */
+export async function closeActiveTab(): Promise<void> {
+  const tab = activeTab();
+  if (tab) await closeTab(tab.id);
+}
+
+/** saveActiveTab saves the tab the user works in. */
+export async function saveActiveTab(): Promise<boolean> {
+  const tab = activeTab();
+  return tab ? saveTab(tab) : false;
+}
+
+/** saveActiveTabAs asks where to save the tab the user works in. */
+export async function saveActiveTabAs(): Promise<boolean> {
+  const tab = activeTab();
+  return tab ? saveTabAs(tab) : false;
+}
