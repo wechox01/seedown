@@ -4,20 +4,12 @@
 
 import {
   FileService,
-  type Newline,
   type OpenedFile,
-  type Settings,
 } from "./mygo";
 import { addTab, activeTab, notify, removeTab, tabs, type Tab } from "./state";
+import { getSettings } from "./settings";
 import { createState } from "./editor";
 import { alertError, confirmUnsaved } from "./modal";
-
-let defaultNewline: Newline = "LF";
-
-/** applySettings stores the settings new tabs start from. */
-export function applySettings(settings: Settings): void {
-  defaultNewline = settings.defaultNewline;
-}
 
 /** tabTitle returns the name the tab shows. */
 export function tabTitle(tab: Tab): string {
@@ -31,7 +23,7 @@ export function newTab(content = ""): Tab {
   return addTab({
     path: "",
     encoding: "utf-8",
-    newline: defaultNewline,
+    newline: getSettings().defaultNewline,
     state: createState(content),
     scrollTop: 0,
     dirty: false,

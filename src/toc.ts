@@ -1,9 +1,10 @@
 // The outline sidebar: headings parsed from the active tab's Markdown,
 // shown as an indented list. An entry scrolls the editor or the preview
 // to its heading and the entry covering the current view is
-// highlighted. The sidebar's visibility lives in memory only.
+// highlighted. The sidebar's visibility is a persisted setting.
 
 import { activeTab, mode, onChange } from "./state";
+import { getSettings, onChange as onSettingsChange, updateSettings } from "./settings";
 import { cursorLine, onEditorActivity, scrollToLine } from "./editor";
 
 export interface Heading {
@@ -98,20 +99,28 @@ export function initTOC(): void {
   previewPane = document.getElementById("preview")!;
   document.getElementById("toc-toggle")?.addEventListener("click", toggleTOC);
   onChange(scheduleSync);
+  onSettingsChange(() => applyVisibility(getSettings().tocVisible));
   onEditorActivity(() => {
     if (mode === "edit") highlight(cursorLine());
   });
   previewPane.addEventListener("scroll", () => {
     if (mode === "preview") highlight(previewLine());
   });
+  applyVisibility(getSettings().tocVisible);
   scheduleSync();
 }
 
-/** toggleTOC shows or hides the sidebar. */
+/** applyVisibility shows or hides the sidebar and its pane reservation. */
+function applyVisibility(visible: boolean): void {
+  sidebar.hidden = !visible;
+  sidebar.parentElement?.classList.toggle("toc-open", visible);
+}
+
+/** toggleTOC shows or hides the sidebar and stores the choice. */
 export function toggleTOC(): void {
   const show = !!sidebar.hidden;
-  sidebar.hidden = !show;
-  sidebar.parentElement?.classList.toggle("toc-open", show);
+  applyVisibility(show);
+  updateSettings({ tocVisible: show });
   if (show) {
     scheduleSync();
     highlight(mode === "preview" ? previewLine() : cursorLine());

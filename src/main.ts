@@ -1,15 +1,15 @@
 // App entry: loads the settings, builds the editor and the shell and
 // wires the keyboard shortcuts and the quit confirmation.
 
-import { AppStateService, SettingsService, type Settings } from "./mygo";
+import { AppStateService } from "./mygo";
 import { activeTab, mode, notify, onChange, setMode, tabs } from "./state";
 import { initEditor } from "./editor";
 import { openSearch } from "./search";
 import { initUI } from "./ui";
 import { initTOC, toggleTOC } from "./toc";
 import { initStatusbar } from "./statusbar";
+import { loadSettings } from "./settings";
 import {
-  applySettings,
   closeActiveTab,
   newTab,
   openFiles,
@@ -30,25 +30,11 @@ declare global {
   }
 }
 
-const DEFAULT_FONT =
-  'ui-monospace, "Cascadia Mono", Consolas, "Noto Sans Mono CJK SC", monospace';
-
-function applyEditorFont(settings: Settings): void {
-  const host = document.getElementById("editor-host")!;
-  host.style.setProperty(
-    "--editor-font",
-    settings.fontFamily ? `"${settings.fontFamily}", ${DEFAULT_FONT}` : DEFAULT_FONT,
-  );
-  host.style.setProperty("--editor-font-size", `${settings.fontSize}px`);
-}
-
-const settings = await SettingsService.load();
-applySettings(settings);
+await loadSettings();
 initEditor(document.getElementById("editor-host")!);
 initUI();
 initTOC();
-initStatusbar(settings);
-applyEditorFont(settings);
+initStatusbar();
 
 // The first launch opens an untitled tab with a Markdown tour.
 newTab(WELCOME);

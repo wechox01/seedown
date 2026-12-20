@@ -3,7 +3,8 @@
 // types and at once when another tab or mode comes up.
 
 import { activeTab, mode, onChange } from "./state";
-import type { Encoding, PathFormat, Settings } from "./mygo";
+import { getSettings, onChange as onSettingsChange } from "./settings";
+import type { Encoding } from "./mygo";
 
 const ENCODING_LABEL: Record<Encoding, string> = {
   "utf-8": "UTF-8",
@@ -20,14 +21,12 @@ let encodingLabel: HTMLElement;
 let charsLabel: HTMLElement;
 let wordsLabel: HTMLElement;
 
-let pathFormat: PathFormat = "unix";
 let shownTabId = 0;
 let shownMode = mode;
 let refresh = 0;
 
 /** initStatusbar wires the bar to the app state. */
-export function initStatusbar(settings: Settings): void {
-  pathFormat = settings.pathFormat;
+export function initStatusbar(): void {
   bar = document.getElementById("statusbar")!;
   modeLabel = document.getElementById("sb-mode")!;
   pathLabel = document.getElementById("sb-path")!;
@@ -36,6 +35,7 @@ export function initStatusbar(settings: Settings): void {
   charsLabel = document.getElementById("sb-chars")!;
   wordsLabel = document.getElementById("sb-words")!;
   onChange(scheduleSync);
+  onSettingsChange(refreshNow);
   scheduleSync();
 }
 
@@ -76,7 +76,8 @@ function refreshNow(): void {
 /** formatPath shows a path with the user's preferred separators. */
 function formatPath(path: string): string {
   if (!path) return "Untitled";
-  return pathFormat === "windows" ? path.replace(/\//g, "\\") : path.replace(/\\/g, "/");
+  const windows = getSettings().pathFormat === "windows";
+  return windows ? path.replace(/\//g, "\\") : path.replace(/\\/g, "/");
 }
 
 /** isCJK reports whether the code point is an East Asian character. */
