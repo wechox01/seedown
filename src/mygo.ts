@@ -42,6 +42,11 @@ export interface Settings {
   pathFormat: PathFormat;
   /** DefaultNewline is the newline style new files are written in. */
   defaultNewline: Newline;
+  /**
+   * TocVisible is whether the outline sidebar is shown. It starts
+   * hidden, the way the app always opened.
+   */
+  tocVisible: boolean;
 }
 
 // ---- Services ----

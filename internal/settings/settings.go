@@ -38,6 +38,9 @@ type Settings struct {
 	PathFormat PathFormat `json:"pathFormat"`
 	// DefaultNewline is the newline style new files are written in.
 	DefaultNewline fileio.Newline `json:"defaultNewline"`
+	// TocVisible is whether the outline sidebar is shown. It starts
+	// hidden, the way the app always opened.
+	TocVisible bool `json:"tocVisible"`
 }
 
 // Defaults returns the settings used when none are stored.
@@ -51,6 +54,7 @@ func Defaults() Settings {
 		FontSize:       14,
 		PathFormat:     format,
 		DefaultNewline: fileio.NewlineLF,
+		TocVisible:     false,
 	}
 }
 

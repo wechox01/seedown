@@ -42,6 +42,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		FontSize:       16,
 		PathFormat:     PathFormatWindows,
 		DefaultNewline: fileio.NewlineCRLF,
+		TocVisible:     true,
 	}
 	if err := svc.Save(want); err != nil {
 		t.Fatalf("Save error = %v", err)
