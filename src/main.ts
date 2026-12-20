@@ -1,8 +1,8 @@
 // App entry: loads the settings, builds the editor and the shell and
-// wires the keyboard shortcuts.
+// wires the keyboard shortcuts and the quit confirmation.
 
-import { SettingsService, type Settings } from "./mygo";
-import { mode, setMode } from "./state";
+import { AppStateService, SettingsService, type Settings } from "./mygo";
+import { mode, onChange, setMode, tabs } from "./state";
 import { initEditor } from "./editor";
 import { initUI } from "./ui";
 import {
@@ -12,8 +12,17 @@ import {
   openFiles,
   saveActiveTab,
   saveActiveTabAs,
+  saveAllDirty,
 } from "./tabs";
+import { confirmUnsaved } from "./modal";
 import { WELCOME } from "./welcome";
+
+declare global {
+  interface Window {
+    /** The window's OnClose handler asks the page to confirm unsaved tabs. */
+    __seedownQuitConfirm?: () => Promise<void>;
+  }
+}
 
 const DEFAULT_FONT =
   'ui-monospace, "Cascadia Mono", Consolas, "Noto Sans Mono CJK SC", monospace';
@@ -35,6 +44,16 @@ applyEditorFont(settings);
 
 // The first launch opens an untitled tab with a Markdown tour.
 newTab(WELCOME);
+
+// The Go side refuses to close the window while tabs are unsaved.
+let lastUnsaved: boolean | null = null;
+onChange(() => {
+  const unsaved = tabs.some((tab) => tab.dirty);
+  if (unsaved !== lastUnsaved) {
+    lastUnsaved = unsaved;
+    void AppStateService.setUnsaved(unsaved);
+  }
+});
 
 window.addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -65,3 +84,15 @@ window.addEventListener("keydown", (e) => {
       break;
   }
 });
+
+window.__seedownQuitConfirm = async () => {
+  const choice = await confirmUnsaved("Quit with unsaved changes?");
+  if (choice === "cancel") return;
+  if (choice === "save") {
+    if (!(await saveAllDirty())) return;
+  } else {
+    // The user gives the changes up: nothing blocks closing anymore.
+    await AppStateService.setUnsaved(false);
+  }
+  await AppStateService.closeWindow();
+};
