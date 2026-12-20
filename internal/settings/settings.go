@@ -43,6 +43,12 @@ type Settings struct {
 	TocVisible bool `json:"tocVisible"`
 }
 
+const (
+	// minFontSize and maxFontSize bound the stored font size.
+	minFontSize = 10
+	maxFontSize = 32
+)
+
 // Defaults returns the settings used when none are stored.
 func Defaults() Settings {
 	format := PathFormatUnix
@@ -155,8 +161,13 @@ func (s *SettingsService) save(st Settings) error {
 // normalize replaces missing and unknown values with the defaults.
 func normalize(st Settings) Settings {
 	def := Defaults()
-	if st.FontSize <= 0 {
+	switch {
+	case st.FontSize <= 0:
 		st.FontSize = def.FontSize
+	case st.FontSize < minFontSize:
+		st.FontSize = minFontSize
+	case st.FontSize > maxFontSize:
+		st.FontSize = maxFontSize
 	}
 	switch st.PathFormat {
 	case PathFormatWindows, PathFormatUnix:

@@ -75,6 +75,22 @@ func TestLoadNormalizesUnknownValues(t *testing.T) {
 	}
 }
 
+func TestLoadClampsFontSize(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, FileName)
+	if err := os.WriteFile(path, []byte(`{"fontSize":99}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := NewIn(dir).Load()
+	if err != nil {
+		t.Fatalf("Load error = %v", err)
+	}
+	if got.FontSize != maxFontSize {
+		t.Errorf("Load fontSize = %d, want %d", got.FontSize, maxFontSize)
+	}
+}
+
 func TestLoadUnparsableFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FileName)
