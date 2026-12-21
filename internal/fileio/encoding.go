@@ -94,7 +94,7 @@ func Decode(data []byte, enc Encoding) (string, error) {
 func Encode(text string, enc Encoding) ([]byte, error) {
 	var data []byte
 	switch enc {
-	case EncodingUTF8, EncodingUTF8BOM:
+	case "", EncodingUTF8, EncodingUTF8BOM:
 		data = []byte(text)
 	case EncodingGB18030:
 		encoded, err := simplifiedchinese.GB18030.NewEncoder().String(text)

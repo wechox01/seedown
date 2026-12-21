@@ -68,6 +68,7 @@ func TestEncode(t *testing.T) {
 		wantErr error
 	}{
 		{"utf-8", "hello\n", EncodingUTF8, []byte("hello\n"), nil},
+		{"empty encoding is utf-8", "hi", "", []byte("hi"), nil},
 		{"utf-8 bom prepends mark", "hi", EncodingUTF8BOM, append(append([]byte{}, BOM...), 'h', 'i'), nil},
 		{"gbk", "你好", EncodingGBK, []byte{0xC4, 0xE3, 0xBA, 0xC3}, nil},
 		{"gb18030", "你好", EncodingGB18030, []byte{0xC4, 0xE3, 0xBA, 0xC3}, nil},
