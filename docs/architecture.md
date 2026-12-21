@@ -58,22 +58,30 @@ they show. The modules are:
   only the editor and shell.
 - `toc.ts` — a line-level heading parser (ATX and setext, skipping
   fenced and indented code) for the outline sidebar, click-to-scroll in
-  either mode and an entry highlighted to the current position.
+  either mode and an entry highlighted to the current position. It
+  caches the rendered entries and preview heading marks and tracks
+  preview scrolling once per animation frame.
 - `statusbar.ts` — mode, path, newline, encoding, and character and
   word counts. Characters are code points without newlines; words are
   CJK characters plus runs of ASCII letters and digits. Typing updates
-  are debounced.
+  are debounced and counts are cached per immutable document.
 - `search.ts` — the find-and-replace panel. It uses
   `@codemirror/search`'s query, highlight and replace commands but
-  replaces the default panel UI with its own DOM.
+  replaces the default panel UI with its own DOM. The panel focuses the
+  replace field on demand through the active panel DOM, so it follows
+  per-tab search state.
 - `settings.ts` — the single owner of the preferences: load at startup,
   `updateSettings(patch)` applies at once and persists. Persistence is
   serialized one write at a time so out-of-order saves cannot leave an
   older snapshot on disk.
 - `settings-ui.ts`, `modal.ts` — the settings dialog and the
-  promise-based dialogs for unsaved changes and errors.
-- `images.ts` — local image path resolution (below).
-- `ui.ts` — the app shell: tab bar, mode switch, which pane shows.
+  promise-based dialogs for unsaved changes and errors; both restore
+  focus to the element they came from when they close.
+- `images.ts` — local image path resolution and rewriting (below).
+- `ui.ts` — the app shell: tab bar, mode switch, which pane shows, and
+  the lazy preview. It skips tab bar rebuilds and preview renders whose
+  inputs did not change, and publishes `onPreviewRendered` for the
+  outline.
 
 Keyboard shortcuts are one `keydown` listener on `window` in `main.ts`;
 an open modal takes the keys first.
@@ -103,10 +111,13 @@ The preview may reference local images, which the webview cannot load
 from a page. `internal/images` registers a `seedown-img` protocol
 handler; the frontend rewrites the `src` of local images to
 `seedown-img://localhost/?p=<urlencoded absolute path>`, resolving
-relative paths against the document's directory. The handler accepts
-only absolute paths without `..`, restricted to bitmap extensions (SVG
-is refused as a script risk) that exist as regular files, and serves
-them with `http.ServeContent` for Range support.
+relative paths against the document's directory. Resolution strips
+query and fragment parts, decodes percent-escapes, and understands
+Unix roots, Windows drive letters, `file://` URLs and UNC shares. The
+handler accepts only absolute paths without a `..` element, restricted
+to bitmap extensions (SVG is refused as a script risk) that exist as
+regular files, and serves them with `http.ServeContent` for Range
+support.
 
 ## Settings persistence
 
