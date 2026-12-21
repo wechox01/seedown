@@ -13,6 +13,10 @@ func TestServe(t *testing.T) {
 	if err := os.WriteFile(img, []byte("png data"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	dots := filepath.Join(dir, "a..b.png")
+	if err := os.WriteFile(dots, []byte("png data"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	text := filepath.Join(dir, "notes.txt")
 	if err := os.WriteFile(text, []byte("plain"), 0o644); err != nil {
 		t.Fatal(err)
@@ -28,6 +32,7 @@ func TestServe(t *testing.T) {
 		code int
 	}{
 		{"existing file", img, 200},
+		{"dots in file name", dots, 200},
 		{"missing file", filepath.Join(dir, "nope.png"), 404},
 		{"relative path", "pic.png", 400},
 		{"empty path", "", 400},

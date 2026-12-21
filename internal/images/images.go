@@ -33,13 +33,15 @@ func Register() error {
 // arbitrary files such as keys or run script-bearing documents.
 func Serve(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Query().Get("p")
-	switch {
-	case path == "":
+	if path == "" {
 		http.Error(w, "an image request needs a p parameter", http.StatusBadRequest)
 		return
-	case strings.Contains(path, ".."):
-		http.Error(w, "an image path may not contain \"..\"", http.StatusBadRequest)
-		return
+	}
+	for _, part := range strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '\\' }) {
+		if part == ".." {
+			http.Error(w, "an image path may not contain a \"..\" element", http.StatusBadRequest)
+			return
+		}
 	}
 	path = filepath.Clean(path)
 	if !filepath.IsAbs(path) {
