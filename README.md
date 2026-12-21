@@ -12,8 +12,9 @@ Windows, Linux and macOS.
 - CodeMirror 6 editor with line numbers, line wrapping, Markdown syntax
   highlighting and undo/redo.
 - Live preview: CommonMark rendering with tables, task lists, footnotes,
-  KaTeX math (`$…$` inline, `$$…$$` block), highlight.js code colors and
-  DOMPurify sanitization.
+  KaTeX math (`$…$` inline, `$$…$$` block), highlight.js code colors for
+  common languages and DOMPurify sanitization. The preview stack loads on
+  the first preview, so editing starts light.
 - Outline sidebar: the document's headings, with a click to jump and an
   entry tracking the current position; toggle it from the title bar or a
   shortcut.
@@ -78,20 +79,30 @@ go test ./...       # Go tests
 
 ```
 main.go               app entry: bindings, protocol, close guard
-internal/fileio/      file dialogs, encodings, newlines
+e2e.go                e2e build: embeds dist and the automation plugin
+internal/fileio/      file dialogs, encodings, newlines, safe saves
 internal/settings/    persisted user preferences
 internal/images/      seedown-img:// protocol serving preview images
 internal/appstate/    unsaved-tab state for the close guard
-src/                  web frontend (TypeScript)
-  editor.ts           CodeMirror 6 setup, one view serving all tabs
+docs/architecture.md  how the halves fit together
+index.html            page shell
+src/                  web frontend (TypeScript + CSS)
+  main.ts             wiring, shortcuts and quit confirmation
   state.ts            tabs, active tab and view mode
+  editor.ts           CodeMirror 6 setup, one view serving all tabs
   tabs.ts             open / save / close flows over the backend
-  preview.ts          markdown-it + KaTeX + highlight.js + DOMPurify
+  preview.ts          markdown-it + KaTeX + DOMPurify pipeline
+  highlight.ts        highlight.js languages and color themes
   toc.ts              outline sidebar
   statusbar.ts        status bar statistics
   search.ts           find-and-replace panel
   settings.ts         settings load / apply / persist
-  images.ts           local image path rewriting
-  ui.ts               tab bar, mode switch, panes
-  modal.ts            unsaved-changes dialogs
+  settings-ui.ts      settings dialog
+  images.ts           local image path resolution and rewriting
+  ui.ts               tab bar, mode switch, panes, lazy preview
+  modal.ts            unsaved-changes and error dialogs
+  welcome.ts          tour text of a new tab
+  style.css           light and dark theme
+mygo.config.ts        MyGo app identity and build hooks
+vite.config.ts        Vite dev server and build options
 ```
