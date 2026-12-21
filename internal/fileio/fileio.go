@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -99,7 +100,12 @@ func (FileService) SaveAs(ctx context.Context, opts SaveOptions) (string, error)
 // ReadFile reads the file at path, detecting its encoding and newline
 // style. The content it returns holds no byte order mark.
 func ReadFile(path string) (OpenedFile, error) {
-	info, err := os.Stat(path)
+	f, err := os.Open(path)
+	if err != nil {
+		return OpenedFile{}, fmt.Errorf("open %s: %w", path, err)
+	}
+	defer func() { _ = f.Close() }()
+	info, err := f.Stat()
 	if err != nil {
 		return OpenedFile{}, fmt.Errorf("stat %s: %w", path, err)
 	}
@@ -107,9 +113,14 @@ func ReadFile(path string) (OpenedFile, error) {
 		return OpenedFile{}, fmt.Errorf("%w: %s is %d bytes, more than the %d byte limit",
 			ErrTooLarge, path, info.Size(), MaxFileSize)
 	}
-	data, err := os.ReadFile(path)
+	// Limit the read as well: the file may grow between the stat and the read.
+	data, err := io.ReadAll(io.LimitReader(f, MaxFileSize+1))
 	if err != nil {
 		return OpenedFile{}, fmt.Errorf("read %s: %w", path, err)
+	}
+	if len(data) > MaxFileSize {
+		return OpenedFile{}, fmt.Errorf("%w: %s grew past the %d byte limit while reading",
+			ErrTooLarge, path, MaxFileSize)
 	}
 	enc := Detect(data)
 	content, err := Decode(data, enc)
