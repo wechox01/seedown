@@ -13,10 +13,15 @@ import {
 } from "./settings";
 
 let backdrop: HTMLElement | undefined;
+let previousFocus: HTMLElement | null = null;
 
 /** openSettings shows the dialog; it does not stack with itself. */
 export function openSettings(): void {
   if (backdrop) return;
+  previousFocus =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
   backdrop = build();
   document.body.append(backdrop);
   backdrop.querySelector<HTMLInputElement>(".settings-font")?.focus();
@@ -26,6 +31,8 @@ function close(): void {
   window.removeEventListener("keydown", onKey, true);
   backdrop?.remove();
   backdrop = undefined;
+  if (previousFocus?.isConnected) previousFocus.focus();
+  previousFocus = null;
 }
 
 function onKey(e: KeyboardEvent): void {

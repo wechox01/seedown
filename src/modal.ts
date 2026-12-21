@@ -14,6 +14,10 @@ export function showDialog(
   buttons: DialogButton[],
 ): Promise<string> {
   return new Promise((resolve) => {
+    const previous =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
     const card = document.createElement("div");
@@ -33,6 +37,7 @@ export function showDialog(
     const done = (id: string): void => {
       backdrop.remove();
       window.removeEventListener("keydown", onKey, true);
+      if (previous?.isConnected) previous.focus();
       resolve(id);
     };
     for (const b of buttons) {
