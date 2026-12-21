@@ -2,6 +2,7 @@
 // and text statistics. Statistics refresh debounced while the user
 // types and at once when another tab or mode comes up.
 
+import type { Text } from "@codemirror/state";
 import { activeTab, mode, onChange } from "./state";
 import { getSettings, onChange as onSettingsChange } from "./settings";
 import type { Encoding } from "./mygo";
@@ -24,6 +25,18 @@ let wordsLabel: HTMLElement;
 let shownTabId = 0;
 let shownMode = mode;
 let refresh = 0;
+
+/** Text objects are immutable, so a document's counts are computed once. */
+const countsByDoc = new WeakMap<Text, { chars: number; words: number }>();
+
+function countsOf(doc: Text): { chars: number; words: number } {
+  let counts = countsByDoc.get(doc);
+  if (!counts) {
+    counts = countText(doc.toString());
+    countsByDoc.set(doc, counts);
+  }
+  return counts;
+}
 
 /** initStatusbar wires the bar to the app state. */
 export function initStatusbar(): void {
@@ -68,7 +81,7 @@ function refreshNow(): void {
   pathLabel.title = pathLabel.textContent;
   newlineLabel.textContent = tab.newline;
   encodingLabel.textContent = ENCODING_LABEL[tab.encoding];
-  const { chars, words } = countText(tab.state.doc.toString());
+  const { chars, words } = countsOf(tab.state.doc);
   charsLabel.textContent = `${chars} chars`;
   wordsLabel.textContent = `${words} words`;
 }
