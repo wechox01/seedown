@@ -92,12 +92,9 @@ function sync(): void {
   if (tab.id !== shownId) {
     shownId = tab.id;
     showTab(tab);
-  } else if (
-    editorVisible &&
-    (!editorShown || document.activeElement === document.body)
-  ) {
-    // The editor pane just came back (or lost focus to a removed
-    // button): re-measure it and keep the keyboard there.
+  } else if (editorVisible && !editorShown) {
+    // The editor pane just came back: re-measure it and keep the
+    // keyboard there.
     refreshEditor();
   }
   editorShown = editorVisible;
@@ -139,7 +136,12 @@ function renderTabbar(): void {
     close.title = "Close (Ctrl+W)";
     close.addEventListener("click", (e) => {
       e.stopPropagation();
-      void closeTab(tab.id);
+      void closeTab(tab.id).then(() => {
+        // The clicked button is gone; hand the keyboard back to the editor.
+        if (document.activeElement === document.body && !editorHost.hidden) {
+          refreshEditor();
+        }
+      });
     });
 
     el.addEventListener("click", () => setActive(tab.id));
