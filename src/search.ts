@@ -26,15 +26,6 @@ const MAX_MATCHES = 10000;
 
 type Options = "caseSensitive" | "wholeWord" | "regexp";
 
-interface PanelUI {
-  find: HTMLInputElement;
-  replace: HTMLInputElement;
-  view: EditorView;
-}
-
-/** The panel while it is open, kept to focus the replace field on demand. */
-let ui: PanelUI | undefined;
-
 /** searchPanelExtension adds the search state with the custom panel. */
 export function searchPanelExtension(): Extension {
   return search({ top: true, createPanel: createPanel });
@@ -151,9 +142,11 @@ function createPanel(view: EditorView): Panel {
   dom.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       closeSearchPanel(view);
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter" && (e.target === find || e.target === replace)) {
       e.preventDefault();
+      e.stopPropagation();
       if (e.target === replace) replaceNext(view);
       else if (e.shiftKey) findPrevious(view);
       else findNext(view);
@@ -182,8 +175,6 @@ function createPanel(view: EditorView): Panel {
     count.textContent =
       total >= MAX_MATCHES ? "9999+" : `${Math.min(before + 1, total)}/${total}`;
   }
-
-  ui = { find, replace, view };
 
   return {
     dom,
@@ -215,7 +206,9 @@ export function openSearch(withReplace = false): boolean {
   const view = getEditorView();
   if (!view || mode !== "edit" || !activeTab()) return false;
   openSearchPanel(view);
-  if (withReplace) ui?.replace.focus();
+  if (withReplace) {
+    view.dom.querySelector<HTMLInputElement>(".search-replace")?.focus();
+  }
   return true;
 }
 
