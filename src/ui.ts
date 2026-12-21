@@ -1,9 +1,19 @@
 // The app shell: the tab bar, the edit/preview switch and which pane
-// shows. It re-renders on every app state change.
+// shows. It re-renders on every app state change, skipping the work that
+// did not change.
 
-import { activeId, activeTab, mode, onChange, setActive, setMode, tabs } from "./state";
+import {
+  activeId,
+  activeTab,
+  mode,
+  onChange,
+  setActive,
+  setMode,
+  tabs,
+  type Tab,
+} from "./state";
 import { refreshEditor, showTab } from "./editor";
-import { renderPreview } from "./preview";
+import { directoryOf } from "./images";
 import { closeTab, newTab, openFiles, tabTitle } from "./tabs";
 
 let tabbar: HTMLElement;
@@ -15,6 +25,28 @@ let previewButton: HTMLButtonElement;
 
 /** shownId is the tab whose state currently sits in the editor view. */
 let shownId = 0;
+
+/** editorShown records whether the editor pane was visible last sync. */
+let editorShown = false;
+
+/** tabbarKey is the rendered tab bar's inputs, to skip identical renders. */
+let tabbarKey = "";
+
+/** previewModule is loaded on first preview, keeping it off the startup path. */
+let previewModule: Promise<typeof import("./preview")> | undefined;
+let previewSeq = 0;
+let previewRendered:
+  | { id: number; dir: string; source: string }
+  | undefined;
+
+type PreviewListener = () => void;
+const previewListeners = new Set<PreviewListener>();
+
+/** onPreviewRendered calls fn after the preview pane is updated. */
+export function onPreviewRendered(fn: PreviewListener): () => void {
+  previewListeners.add(fn);
+  return () => previewListeners.delete(fn);
+}
 
 /** initUI wires the shell to the app state. */
 export function initUI(): void {
@@ -46,32 +78,50 @@ function sync(): void {
   renderModeSwitch();
 
   const tab = activeTab();
+  const editorVisible = tab !== undefined && mode === "edit";
   emptyPane.hidden = tab !== undefined;
-  editorHost.hidden = tab === undefined || mode !== "edit";
+  editorHost.hidden = !editorVisible;
   previewPane.hidden = tab === undefined || mode !== "preview";
   if (!tab) {
     shownId = 0;
+    editorShown = false;
+    previewSeq++;
     return;
   }
 
   if (tab.id !== shownId) {
     shownId = tab.id;
     showTab(tab);
-  } else if (mode === "edit") {
-    // The editor pane may have been hidden: re-measure, keep focus.
+  } else if (
+    editorVisible &&
+    (!editorShown || document.activeElement === document.body)
+  ) {
+    // The editor pane just came back (or lost focus to a removed
+    // button): re-measure it and keep the keyboard there.
     refreshEditor();
   }
+  editorShown = editorVisible;
 
   if (mode === "preview") {
-    renderPreview(
-      previewPane,
-      tab.state.doc.toString(),
-      directoryOf(tab.path),
-    );
+    requestPreview(tab);
+  } else {
+    previewSeq++;
   }
 }
 
 function renderTabbar(): void {
+  const key =
+    `${activeId}` +
+    "\u0000" +
+    tabs
+      .map(
+        (tab) =>
+          `${tab.id}\u0000${tab.dirty ? 1 : 0}\u0000${tab.path}\u0001${tabTitle(tab)}`,
+      )
+      .join("\u0002");
+  if (key === tabbarKey) return;
+  tabbarKey = key;
+
   tabbar.replaceChildren();
   for (const tab of tabs) {
     const el = document.createElement("div");
@@ -103,8 +153,39 @@ function renderModeSwitch(): void {
   previewButton.classList.toggle("active", mode === "preview");
 }
 
-function directoryOf(path: string): string {
-  if (!path) return "";
-  const i = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
-  return i > 0 ? path.slice(0, i) : "";
+/** requestPreview renders the active preview when its inputs changed. */
+function requestPreview(tab: Tab): void {
+  const source = tab.state.doc.toString();
+  const dir = directoryOf(tab.path);
+  if (
+    previewRendered &&
+    previewRendered.id === tab.id &&
+    previewRendered.dir === dir &&
+    previewRendered.source === source
+  ) {
+    previewSeq++; // cancel an obsolete render still waiting on the module
+    return;
+  }
+
+  const seq = ++previewSeq;
+  const loading = (previewModule ??= import("./preview"));
+  void loading.then(
+    ({ renderPreview }) => {
+      if (seq !== previewSeq) return;
+      try {
+        renderPreview(previewPane, source, dir);
+      } catch (err) {
+        previewPane.textContent = `The preview could not be rendered: ${String(err)}`;
+        return;
+      }
+      previewRendered = { id: tab.id, dir, source };
+      for (const fn of previewListeners) fn();
+    },
+    (err: unknown) => {
+      if (previewModule === loading) previewModule = undefined;
+      if (seq === previewSeq) {
+        previewPane.textContent = `The preview could not be loaded: ${String(err)}`;
+      }
+    },
+  );
 }

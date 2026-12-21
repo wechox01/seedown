@@ -6,6 +6,7 @@
 import { activeTab, mode, onChange } from "./state";
 import { getSettings, onChange as onSettingsChange, updateSettings } from "./settings";
 import { cursorLine, onEditorActivity, scrollToLine } from "./editor";
+import { onPreviewRendered } from "./ui";
 
 export interface Heading {
   /** The 1-based source line the heading starts on. */
@@ -56,7 +57,10 @@ export function parseHeadings(doc: string): Heading[] {
       headings.push({
         line: para,
         level: underline[1]?.[0] === "=" ? 1 : 2,
-        text: (lines[para - 1] ?? "").trim(),
+        text: lines
+          .slice(para - 1, i)
+          .map((part) => part.trim())
+          .join(" "),
       });
       para = 0;
       continue;
@@ -89,8 +93,15 @@ let sidebar: HTMLElement;
 let list: HTMLElement;
 let previewPane: HTMLElement;
 let shownTabId = 0;
+let shownMode = mode;
+let shownSource = "";
 let rerender = 0;
+let scrollFrame = 0;
 let activeEntry: HTMLElement | undefined;
+let itemEls: HTMLElement[] = [];
+let itemLines: number[] = [];
+let previewMarks: HTMLElement[] = [];
+let previewMarksDirty = true;
 
 /** initTOC wires the sidebar to the app state and the panes. */
 export function initTOC(): void {
@@ -98,16 +109,29 @@ export function initTOC(): void {
   list = document.getElementById("toc-list")!;
   previewPane = document.getElementById("preview")!;
   document.getElementById("toc-toggle")?.addEventListener("click", toggleTOC);
-  onChange(scheduleSync);
-  onSettingsChange(() => applyVisibility(getSettings().tocVisible));
+  onChange(() => scheduleSync());
+  onSettingsChange(() => {
+    const visible = getSettings().tocVisible;
+    const wasVisible = !sidebar.hidden;
+    applyVisibility(visible);
+    if (visible && !wasVisible) scheduleSync(true);
+  });
   onEditorActivity(() => {
     if (mode === "edit") highlight(cursorLine());
   });
   previewPane.addEventListener("scroll", () => {
+    if (mode !== "preview" || scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      if (mode === "preview") highlight(previewLine());
+    });
+  });
+  onPreviewRendered(() => {
+    previewMarksDirty = true;
     if (mode === "preview") highlight(previewLine());
   });
   applyVisibility(getSettings().tocVisible);
-  scheduleSync();
+  scheduleSync(true);
 }
 
 /** applyVisibility shows or hides the sidebar and its pane reservation. */
@@ -118,38 +142,46 @@ function applyVisibility(visible: boolean): void {
 
 /** toggleTOC shows or hides the sidebar and stores the choice. */
 export function toggleTOC(): void {
-  const show = !!sidebar.hidden;
-  applyVisibility(show);
-  updateSettings({ tocVisible: show });
-  if (show) {
-    scheduleSync();
-    highlight(mode === "preview" ? previewLine() : cursorLine());
-  }
+  updateSettings({ tocVisible: !getSettings().tocVisible });
 }
 
 /**
  * scheduleSync re-renders the list at once when another tab comes to
- * the front and debounced while the user types.
+ * the front or the sidebar opens, and debounced while the user types.
  */
-function scheduleSync(): void {
+function scheduleSync(immediate = false): void {
   const tab = activeTab();
+  const modeChanged = mode !== shownMode;
+  shownMode = mode;
   if (!tab || tab.id !== shownTabId) {
     window.clearTimeout(rerender);
     shownTabId = tab?.id ?? 0;
-    render(tab ? parseHeadings(tab.state.doc.toString()) : []);
+    shownSource = tab ? tab.state.doc.toString() : "";
+    render(tab ? parseHeadings(shownSource) : []);
+    return;
+  }
+  if (immediate || modeChanged) {
+    window.clearTimeout(rerender);
+    shownSource = tab.state.doc.toString();
+    render(parseHeadings(shownSource));
     return;
   }
   window.clearTimeout(rerender);
   rerender = window.setTimeout(() => {
     const current = activeTab();
     if (!current || current.id !== shownTabId) return;
-    render(parseHeadings(current.state.doc.toString()));
+    const source = current.state.doc.toString();
+    if (source === shownSource) return;
+    shownSource = source;
+    render(parseHeadings(source));
   }, 200);
 }
 
 function render(headings: Heading[]): void {
   list.replaceChildren();
   activeEntry = undefined;
+  itemEls = [];
+  itemLines = [];
   if (!headings.length) {
     const empty = document.createElement("p");
     empty.className = "toc-empty";
@@ -158,6 +190,7 @@ function render(headings: Heading[]): void {
     return;
   }
   const depthsOf = depths(headings);
+  const fragment = document.createDocumentFragment();
   headings.forEach((heading, i) => {
     const item = document.createElement("button");
     item.type = "button";
@@ -167,8 +200,11 @@ function render(headings: Heading[]): void {
     item.title = heading.text;
     item.dataset.line = String(heading.line);
     item.addEventListener("click", () => reveal(heading.line));
-    list.append(item);
+    fragment.append(item);
+    itemEls.push(item);
+    itemLines.push(heading.line);
   });
+  list.append(fragment);
   highlight(mode === "preview" ? previewLine() : cursorLine());
 }
 
@@ -183,32 +219,51 @@ function reveal(line: number): void {
 
 /** highlight marks the last entry that starts at or above line. */
 function highlight(line: number): void {
-  let best: HTMLElement | undefined;
-  for (const item of list.querySelectorAll<HTMLElement>(".toc-item")) {
-    if (Number(item.dataset.line) <= line) best = item;
-    else break;
+  let lo = 0;
+  let hi = itemLines.length - 1;
+  let best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (itemLines[mid]! <= line) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
   }
-  if (best === activeEntry) return;
+  const next = best >= 0 ? itemEls[best] : undefined;
+  if (next === activeEntry) return;
   activeEntry?.classList.remove("active");
-  activeEntry = best;
-  best?.classList.add("active");
+  activeEntry = next;
+  activeEntry?.classList.add("active");
 }
 
 /** previewLine returns the heading line at the preview's top edge. */
 function previewLine(): number {
   const pane = previewPane;
+  if (previewMarksDirty) {
+    previewMarks = Array.from(pane.querySelectorAll<HTMLElement>("[data-line]"));
+    previewMarksDirty = false;
+  }
   const max = pane.scrollHeight - pane.clientHeight;
   if (max > 0 && pane.scrollTop >= max - 4) {
     // At the end of the document the last heading owns the view.
-    const marks = pane.querySelectorAll<HTMLElement>("[data-line]");
-    const last = marks[marks.length - 1];
+    const last = previewMarks[previewMarks.length - 1];
     return last ? Number(last.dataset.line) : 0;
   }
-  const mark = pane.scrollTop + 96;
+  const y = pane.scrollTop + 96;
+  let lo = 0;
+  let hi = previewMarks.length - 1;
   let line = 0;
-  for (const el of pane.querySelectorAll<HTMLElement>("[data-line]")) {
-    if (el.offsetTop <= mark) line = Number(el.dataset.line);
-    else break;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const mark = previewMarks[mid]!;
+    if (mark.offsetTop <= y) {
+      line = Number(mark.dataset.line);
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
   }
   return line;
 }
