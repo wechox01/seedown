@@ -39,7 +39,7 @@ let previewRendered:
   | { id: number; dir: string; source: string }
   | undefined;
 
-type PreviewListener = () => void;
+type PreviewListener = (tabId: number) => void;
 const previewListeners = new Set<PreviewListener>();
 
 /** onPreviewRendered calls fn after the preview pane is updated. */
@@ -181,7 +181,7 @@ function requestPreview(tab: Tab): void {
         return;
       }
       previewRendered = { id: tab.id, dir, source };
-      for (const fn of previewListeners) fn();
+      for (const fn of previewListeners) fn(tab.id);
     },
     (err: unknown) => {
       if (previewModule === loading) previewModule = undefined;

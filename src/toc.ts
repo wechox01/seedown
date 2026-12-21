@@ -102,6 +102,7 @@ let itemEls: HTMLElement[] = [];
 let itemLines: number[] = [];
 let previewMarks: HTMLElement[] = [];
 let previewMarksDirty = true;
+let previewRenderedId = 0;
 
 /** initTOC wires the sidebar to the app state and the panes. */
 export function initTOC(): void {
@@ -126,7 +127,8 @@ export function initTOC(): void {
       if (mode === "preview") highlight(previewLine());
     });
   });
-  onPreviewRendered(() => {
+  onPreviewRendered((tabId) => {
+    previewRenderedId = tabId;
     previewMarksDirty = true;
     if (mode === "preview") highlight(previewLine());
   });
@@ -205,7 +207,12 @@ function render(headings: Heading[]): void {
     itemLines.push(heading.line);
   });
   list.append(fragment);
-  highlight(mode === "preview" ? previewLine() : cursorLine());
+  if (mode === "preview") {
+    // Wait for the new tab's preview before reading its heading marks.
+    if (shownTabId === previewRenderedId) highlight(previewLine());
+  } else {
+    highlight(cursorLine());
+  }
 }
 
 /** reveal scrolls the editor, or the preview, to a heading's line. */
