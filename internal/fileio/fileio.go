@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/egoist/mygo"
 )
@@ -136,7 +138,8 @@ func ReadFile(path string) (OpenedFile, error) {
 }
 
 // WriteFile writes content to the path of opts in its encoding and newline
-// style.
+// style. It replaces the file atomically, so a failed write leaves the
+// previous contents intact.
 func WriteFile(opts SaveOptions) error {
 	if opts.Path == "" {
 		return errors.New("a save needs a path")
@@ -145,8 +148,75 @@ func WriteFile(opts SaveOptions) error {
 	if err != nil {
 		return fmt.Errorf("encode %s: %w", opts.Path, err)
 	}
-	if err := os.WriteFile(opts.Path, data, 0o644); err != nil {
+	if err := writeAtomically(opts.Path, data); err != nil {
 		return fmt.Errorf("write %s: %w", opts.Path, err)
+	}
+	return nil
+}
+
+// writeAtomically writes data to a temporary file beside path and renames
+// it into place. A symlink at path writes through to its target, and an
+// existing file keeps its permissions.
+func writeAtomically(path string, data []byte) error {
+	target := path
+	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		if resolved, err := filepath.EvalSymlinks(path); err == nil {
+			target = resolved
+		} else if dest, readErr := os.Readlink(path); readErr == nil {
+			// A dangling link still names where the new file belongs.
+			if !filepath.IsAbs(dest) {
+				dest = filepath.Join(filepath.Dir(path), dest)
+			}
+			if dir, err := filepath.EvalSymlinks(filepath.Dir(dest)); err == nil {
+				dest = filepath.Join(dir, filepath.Base(dest))
+			}
+			target = dest
+		}
+	}
+	mode := fs.FileMode(0o644)
+	if info, err := os.Stat(target); err == nil {
+		mode = info.Mode().Perm()
+		if mode&0o222 == 0 {
+			return fs.ErrPermission
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".seedown-*.tmp")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	defer func() { _ = os.Remove(name) }() // a no-op once the rename moved it
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(mode); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(name, target); err != nil {
+		// Some Windows programs hold files open without delete sharing,
+		// which makes a replace fail; an in-place write still saves.
+		if runtime.GOOS == "windows" {
+			if writeErr := os.WriteFile(target, data, mode); writeErr == nil {
+				return nil
+			}
+		}
+		return err
+	}
+	// Sync the directory so the rename survives a crash too.
+	if d, err := os.Open(filepath.Dir(target)); err == nil {
+		_ = d.Sync()
+		_ = d.Close()
 	}
 	return nil
 }

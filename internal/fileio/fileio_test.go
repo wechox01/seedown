@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -141,6 +142,119 @@ func TestWriteFileUnrepresentable(t *testing.T) {
 	}
 	if _, statErr := os.Stat(path); !errors.Is(statErr, os.ErrNotExist) {
 		t.Errorf("the failed save left a file behind: %v", statErr)
+	}
+}
+
+func TestWriteFileKeepsExistingOnError(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "out.md")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := WriteFile(SaveOptions{Path: path, Content: "𠀀", Encoding: EncodingGBK, Newline: NewlineLF})
+	if err == nil {
+		t.Fatal("WriteFile of an unrepresentable rune, error = nil, want an error")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "old" {
+		t.Errorf("file = %q, want the previous contents", got)
+	}
+}
+
+func TestWriteFilePreservesMode(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "out.md")
+	if err := os.WriteFile(path, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(SaveOptions{Path: path, Content: "new", Encoding: EncodingUTF8, Newline: NewlineLF}); err != nil {
+		t.Fatalf("WriteFile error = %v", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Errorf("mode = %o, want %o", got, 0o600)
+	}
+}
+
+func TestWriteFileRefusesReadOnlyFile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX permission bits are not portable to Windows")
+	}
+	path := filepath.Join(t.TempDir(), "out.md")
+	if err := os.WriteFile(path, []byte("old"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	err := WriteFile(SaveOptions{Path: path, Content: "new", Encoding: EncodingUTF8, Newline: NewlineLF})
+	if err == nil {
+		t.Fatal("WriteFile over a read-only file, error = nil, want an error")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "old" {
+		t.Errorf("file = %q, want the previous contents", got)
+	}
+}
+
+func TestWriteFileWritesThroughSymlink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("creating symlinks needs extra privileges on Windows")
+	}
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target.md")
+	if err := os.WriteFile(target, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "link.md")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(SaveOptions{Path: link, Content: "new", Encoding: EncodingUTF8, Newline: NewlineLF}); err != nil {
+		t.Fatalf("WriteFile error = %v", err)
+	}
+	if info, err := os.Lstat(link); err != nil {
+		t.Fatal(err)
+	} else if info.Mode()&os.ModeSymlink == 0 {
+		t.Error("WriteFile replaced the symlink instead of writing through it")
+	}
+	got, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "new" {
+		t.Errorf("target = %q, want %q", got, "new")
+	}
+}
+
+func TestWriteFileFollowsDanglingSymlink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("creating symlinks needs extra privileges on Windows")
+	}
+	dir := t.TempDir()
+	target := filepath.Join(dir, "missing.md")
+	link := filepath.Join(dir, "link.md")
+	if err := os.Symlink("missing.md", link); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(SaveOptions{Path: link, Content: "new", Encoding: EncodingUTF8, Newline: NewlineLF}); err != nil {
+		t.Fatalf("WriteFile error = %v", err)
+	}
+	if info, err := os.Lstat(link); err != nil {
+		t.Fatal(err)
+	} else if info.Mode()&os.ModeSymlink == 0 {
+		t.Error("WriteFile replaced the dangling symlink")
+	}
+	got, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("read the link target: %v", err)
+	}
+	if string(got) != "new" {
+		t.Errorf("target = %q, want %q", got, "new")
 	}
 }
 
