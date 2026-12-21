@@ -18,8 +18,11 @@ struct that `main.go` registers with `mygo.Bind`:
   (`CRLF`, `LF`, `CR`) live in this package so code generation sees them.
   Saves write a temporary file beside the target and rename it into
   place, keeping the existing permissions and writing through symlinks;
-  a failed save leaves the old file untouched. Reads are size-bounded
-  both by the initial stat and by a limited read.
+  read-only files are refused and a failed save leaves the old file
+  untouched. On Windows, a replace refused because another program holds
+  the file open without delete sharing falls back to an in-place write,
+  which is not atomic. Reads are size-bounded both by the initial stat
+  and by a limited read.
 - `internal/settings` — `SettingsService` with `load`, `save` and
   `path`, storing one JSON file under `os.UserConfigDir()`.
 - `internal/appstate` — `AppStateService`, the one bit of shared state
@@ -112,9 +115,11 @@ from a page. `internal/images` registers a `seedown-img` protocol
 handler; the frontend rewrites the `src` of local images to
 `seedown-img://localhost/?p=<urlencoded absolute path>`, resolving
 relative paths against the document's directory. Resolution strips
-query and fragment parts, decodes percent-escapes, and understands
-Unix roots, Windows drive letters, `file://` URLs and UNC shares. The
-handler accepts only absolute paths without a `..` element, restricted
+query and fragment parts, decodes percent-escape sequences (so a file
+name that literally contains `%20` must be written `%2520`), and
+understands Unix roots, Windows drive letters, drive-relative leading
+slashes, `file://` URLs and UNC shares. Other URL schemes pass through
+untouched. The handler accepts only absolute paths without a `..` element, restricted
 to bitmap extensions (SVG is refused as a script risk) that exist as
 regular files, and serves them with `http.ServeContent` for Range
 support.
