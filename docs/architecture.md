@@ -16,6 +16,10 @@ struct that `main.go` registers with `mygo.Bind`:
   return or take the encoding and newline of each file. The types
   `Encoding` (`utf-8`, `utf-8-bom`, `gb18030`, `gbk`) and `Newline`
   (`CRLF`, `LF`, `CR`) live in this package so code generation sees them.
+  Saves write a temporary file beside the target and rename it into
+  place, keeping the existing permissions and writing through symlinks;
+  a failed save leaves the old file untouched. Reads are size-bounded
+  both by the initial stat and by a limited read.
 - `internal/settings` — `SettingsService` with `load`, `save` and
   `path`, storing one JSON file under `os.UserConfigDir()`.
 - `internal/appstate` — `AppStateService`, the one bit of shared state
@@ -49,7 +53,9 @@ they show. The modules are:
 - `tabs.ts` — open, save, save-as and close flows over `FileService`.
   Each tab remembers its encoding and newline; a dirty tab asks before
   closing.
-- `preview.ts` — the render pipeline (below).
+- `preview.ts`, `highlight.ts` — the render pipeline (below). The
+  preview module is imported on the first preview, so startup loads
+  only the editor and shell.
 - `toc.ts` — a line-level heading parser (ATX and setext, skipping
   fenced and indented code) for the outline sidebar, click-to-scroll in
   either mode and an entry highlighted to the current position.
@@ -78,9 +84,18 @@ an open modal takes the keys first.
 task-list and footnote plugins. A core rule stamps every `heading_open`
 token with its source line as `data-line`, which the outline uses to
 scroll the preview. The rendered HTML goes through DOMPurify with
-`RETURN_DOM_FRAGMENT` before insertion. highlight.js colors come from
+`RETURN_DOM_FRAGMENT` before insertion. `highlight.ts` registers a
+curated set of highlight.js languages on the core build and supplies
 two inline stylesheets wrapped in `prefers-color-scheme` media queries,
-so following the system theme needs no rerender.
+so following the system theme needs no rerender. The whole preview
+stack is a dynamic import, keeping it out of the startup bundle; the
+outline learns about each completed render through
+`onPreviewRendered`.
+
+The build serves only KaTeX's woff2 fonts. A small Vite plugin strips
+the woff and ttf fallback sources from KaTeX's stylesheet before the
+CSS is processed, which keeps all supported webviews working while
+removing those files from the embedded frontend.
 
 ## Image protocol
 
