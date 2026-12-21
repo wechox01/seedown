@@ -3,6 +3,7 @@
 // factory values back.
 
 import type { Newline, PathFormat } from "./mygo";
+import { trapTabKey } from "./modal";
 import {
   DEFAULT_SETTINGS,
   FONT_MAX,
@@ -40,6 +41,8 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault();
     e.stopPropagation();
     close();
+  } else if (backdrop) {
+    trapTabKey(backdrop, e);
   }
 }
 

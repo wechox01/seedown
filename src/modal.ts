@@ -1,6 +1,29 @@
 // Frontend dialogs: a small promise-based modal the tab and quit flows
 // use to ask the user what to do with unsaved changes.
 
+/** trapTabKey keeps Tab focus inside root while a dialog is open. */
+export function trapTabKey(root: HTMLElement, e: KeyboardEvent): void {
+  if (e.key !== "Tab") return;
+  const focusable = Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0]!;
+  const last = focusable[focusable.length - 1]!;
+  const active = document.activeElement;
+  if (e.shiftKey) {
+    if (active === first || !root.contains(active)) {
+      e.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !root.contains(active)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 export interface DialogButton {
   id: string;
   label: string;
@@ -24,6 +47,7 @@ export function showDialog(
     card.className = "modal";
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-label", title);
 
     const heading = document.createElement("h2");
     heading.className = "modal-title";
@@ -54,6 +78,8 @@ export function showDialog(
         e.preventDefault();
         e.stopPropagation();
         done("cancel");
+      } else {
+        trapTabKey(backdrop, e);
       }
     };
     backdrop.addEventListener("mousedown", (e) => {
