@@ -2,6 +2,8 @@
 // seedown-img:// scheme, which the Go side resolves and serves
 // (internal/images). Remote and data URLs pass through untouched.
 
+import { isMyGo, runtime } from "mygo-runtime";
+
 const SCHEME = "seedown-img";
 
 function isExternal(src: string): boolean {
@@ -14,6 +16,10 @@ function isExternal(src: string): boolean {
 /** imageURL returns the scheme URL the Go side resolves src from. */
 export function imageURL(docPath: string, src: string): string {
   const query = new URLSearchParams({ doc: docPath, src });
+  if (isMyGo() && runtime().platform === "win32") {
+    // WebView2 serves custom schemes at http://<scheme>.localhost.
+    return `http://${SCHEME}.localhost/?${query}`;
+  }
   return `${SCHEME}://localhost/?${query}`;
 }
 

@@ -153,7 +153,10 @@ The preview may reference local images, which the webview cannot load
 from a page. `internal/images` registers a `seedown-img` protocol
 handler; the frontend rewrites the `src` of local images to
 `seedown-img://localhost/?doc=<document path>&src=<image src>` and
-leaves other URL schemes untouched. The handler resolves the source
+leaves other URL schemes untouched. On Windows WebView2 cannot load a
+custom scheme URL from a page, so there the frontend uses
+`http://seedown-img.localhost/?doc=<document path>&src=<image src>`,
+which the MyGo backend maps back to the scheme. The handler resolves the source
 against the document's directory. Resolution strips query and fragment
 parts, decodes percent-escape sequences (so a file name that literally
 contains `%20` must be written `%2520`), and understands Unix roots,
