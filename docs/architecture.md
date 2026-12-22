@@ -85,7 +85,15 @@ they show. The modules are:
 - `editor.ts` — one CodeMirror 6 `EditorView` serves every tab.
   Switching tabs swaps in that tab's own `EditorState`, which carries
   the document, cursor, undo history and scroll position, so tabs are
-  independent with a single view.
+  independent with a single view. Its syntax highlight style resolves
+  colors through the CSS variables in `style.css`, so the editor follows
+  the light and dark themes without reconfiguring state. A small inline
+  parser marks `$…$` and `$$…$$` math as opaque, so markdown link syntax
+  inside formulas is not highlighted. Line decorations give fenced and
+  indented code blocks a card background and standalone display math
+  blocks a border frame, while inline code gets the preview's background
+  pill; the selection layer uses the same CSS variable as the preview's
+  `::selection` highlight.
 - `tabs.ts` — open, save, save-as and close flows over `FileService`.
   Each tab remembers its encoding and newline; a dirty tab asks before
   closing. `openPendingFiles` drains files the system asked to open and
