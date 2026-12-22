@@ -15,15 +15,17 @@
   font-family: var(--ui-font);
   --bg: #f6f7f9;
   --fg: #16181d;
-  --muted: #6b7280;
+  --muted: #57606a;
   --card: #ffffff;
   --border: #e2e4e9;
   --hover: #eceef2;
-  --accent: #3b82f6;
+  --accent: #1d4ed8;
   --accent-soft: #dbeafe;
-  --danger: #dc2626;
-  --code-bg: #f1f2f5;
-  --pre-bg: #f6f8fa;
+  --accent-fg: #ffffff;
+  --danger: #cf222e;
+  --code-bg: #eff1f4;
+  --pre-bg: #ffffff;
+  --overlay: rgb(0 0 0 / 0.35);
   --selection-bg: rgb(29 78 216 / 0.2);
   --shadow: 0 8px 32px rgb(0 0 0 / 0.14);
   --syntax-math: #c2410c;
@@ -50,10 +52,12 @@
     --border: #2a2e37;
     --hover: #23262e;
     --accent: #60a5fa;
-    --accent-soft: #1e3a5f;
+    --accent-soft: #1c3557;
+    --accent-fg: #0b1220;
     --danger: #f87171;
     --code-bg: #23262e;
     --pre-bg: #16181d;
+    --overlay: rgb(0 0 0 / 0.6);
     --selection-bg: rgb(96 165 250 / 0.28);
     --shadow: 0 8px 32px rgb(0 0 0 / 0.5);
     --syntax-math: #fb923c;
@@ -449,7 +453,7 @@ body {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent-fg);
 }
 
 .btn.primary:hover {
@@ -676,6 +680,7 @@ body {
 
 #editor-host .cm-tooltip {
   background: var(--card);
+  color: var(--fg);
   border: 1px solid var(--border);
 }
 
@@ -687,7 +692,7 @@ body {
 }
 
 .markdown-body {
-  max-width: 46rem;
+  max-width: 50rem;
   margin: 0 auto;
   font-family: var(--preview-font);
   font-size: 16px;
@@ -814,9 +819,13 @@ body {
   line-height: 1.6;
 }
 
-.markdown-body pre code {
+.markdown-body pre code,
+.markdown-body pre code.hljs {
+  display: block;
   background: none;
   padding: 0;
+  overflow-x: visible;
+  color: inherit;
   font-size: 0.85em;
 }
 
@@ -862,7 +871,7 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.35);
+  background: var(--overlay);
   display: grid;
   place-items: center;
   z-index: 100;
