@@ -2,9 +2,11 @@
 // tabs swaps in the tab's own EditorState, which keeps its cursor, undo
 // history and scroll position.
 
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Range } from "@codemirror/state";
 import {
+  Decoration,
   EditorView,
+  ViewPlugin,
   drawSelection,
   dropCursor,
   highlightActiveLine,
@@ -14,6 +16,8 @@ import {
   lineNumbers,
   rectangularSelection,
   crosshairCursor,
+  type DecorationSet,
+  type ViewUpdate,
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
@@ -23,6 +27,7 @@ import {
   indentOnInput,
   indentUnit,
   syntaxHighlighting,
+  syntaxTree,
 } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { Tag, tags } from "@lezer/highlight";
@@ -56,7 +61,6 @@ function onUpdate(update: import("@codemirror/view").ViewUpdate): void {
   }
   for (const fn of activityListeners) fn();
 }
-
 
 const mathTag = Tag.define();
 
@@ -177,6 +181,112 @@ const editorMarkdown = markdown({
   },
 });
 
+type BlockKind = "codeblock" | "mathblock";
+
+function addBlockLineDecorations(
+  decorations: Range<Decoration>[],
+  view: EditorView,
+  from: number,
+  to: number,
+  kind: BlockKind,
+  visibleFrom: number,
+  visibleTo: number,
+): void {
+  if (to <= from) return;
+  const doc = view.state.doc;
+  const firstNumber = doc.lineAt(from).number;
+  const lastNumber = doc.lineAt(to - 1).number;
+  const start = Math.max(from, visibleFrom);
+  const end = Math.min(to - 1, visibleTo);
+  if (start > end) return;
+  const startNumber = doc.lineAt(start).number;
+  const endNumber = doc.lineAt(end).number;
+  for (let n = startNumber; n <= endNumber; n++) {
+    const classes = [`cm-${kind}-line`];
+    if (n === firstNumber) classes.push(`cm-${kind}-first`);
+    if (n === lastNumber) classes.push(`cm-${kind}-last`);
+    const line = doc.line(n);
+    decorations.push(
+      Decoration.line({ class: classes.join(" ") }).range(line.from),
+    );
+  }
+}
+
+function buildBlockDecorations(view: EditorView): DecorationSet {
+  const decorations: Range<Decoration>[] = [];
+  const doc = view.state.doc;
+  const tree = syntaxTree(view.state);
+  for (const range of view.visibleRanges) {
+    tree.iterate({
+      from: range.from,
+      to: range.to,
+      enter(node) {
+        if (node.name === "FencedCode" || node.name === "CodeBlock") {
+          addBlockLineDecorations(
+            decorations,
+            view,
+            node.from,
+            node.to,
+            "codeblock",
+            range.from,
+            range.to,
+          );
+          return false;
+        }
+        if (node.name === "DisplayMath") {
+          const first = doc.lineAt(node.from);
+          const last = doc.lineAt(Math.max(node.from, node.to - 1));
+          const before = doc.sliceString(first.from, node.from);
+          const after = doc.sliceString(node.to, last.to);
+          if (before.trim() === "" && after.trim() === "") {
+            addBlockLineDecorations(
+              decorations,
+              view,
+              node.from,
+              node.to,
+              "mathblock",
+              range.from,
+              range.to,
+            );
+          }
+          return false;
+        }
+        if (node.name === "InlineCode") {
+          decorations.push(
+            Decoration.mark({ class: "cm-inline-code" }).range(
+              node.from,
+              node.to,
+            ),
+          );
+          return false;
+        }
+      },
+    });
+  }
+  return Decoration.set(decorations, true);
+}
+
+const blockLinePlugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+
+    constructor(view: EditorView) {
+      this.decorations = buildBlockDecorations(view);
+    }
+
+    update(update: ViewUpdate) {
+      if (
+        update.docChanged ||
+        update.viewportChanged ||
+        syntaxTree(update.startState) !== syntaxTree(update.state)
+      ) {
+        this.decorations = buildBlockDecorations(update.view);
+      }
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+);
+
 const extensions = [
   lineNumbers(),
   highlightActiveLineGutter(),
@@ -196,6 +306,7 @@ const extensions = [
   crosshairCursor(),
   EditorView.lineWrapping,
   editorMarkdown,
+  blockLinePlugin,
   keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
   EditorView.updateListener.of(onUpdate),
 ];

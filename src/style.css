@@ -517,6 +517,50 @@ body {
   background: var(--selection-bg) !important;
 }
 
+#editor-host .cm-inline-code {
+  background: var(--code-bg);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--code-bg);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ---- Editor code and math blocks ---- */
+
+#editor-host .cm-line.cm-codeblock-line,
+#editor-host .cm-line.cm-mathblock-line {
+  padding: 0 12px 0 14px;
+  background: var(--block-bg);
+  border-right: 1px solid var(--block-border);
+  border-left: 1px solid var(--block-border);
+}
+
+#editor-host .cm-line.cm-codeblock-line {
+  --block-bg: var(--pre-bg);
+  --block-border: var(--border);
+}
+
+#editor-host .cm-line.cm-mathblock-line {
+  --block-bg: transparent;
+  --block-border: color-mix(in srgb, var(--syntax-math) 28%, var(--border));
+}
+
+#editor-host .cm-line.cm-codeblock-first,
+#editor-host .cm-line.cm-mathblock-first {
+  padding-top: 4px;
+  border-top: 1px solid var(--block-border);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+#editor-host .cm-line.cm-codeblock-last,
+#editor-host .cm-line.cm-mathblock-last {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--block-border);
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
 #editor-host .cm-selectionMatch {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
