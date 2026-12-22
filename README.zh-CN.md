@@ -70,39 +70,3 @@ go tool mygo generate  # 修改绑定的 Go 服务后,重新生成类型化的�
 pnpm run typecheck     # TypeScript 类型检查
 go test ./...          # Go 测试
 ```
-
-## 结构
-
-```
-main.go               应用入口:绑定服务、协议、文件打开、关闭守卫
-e2e.go                e2e 构建:嵌入 dist 与自动化插件
-internal/document/    大纲标题与文本统计
-internal/fileio/      文件对话框、编码、换行、安全保存、待打开文件
-internal/settings/    持久化的用户偏好
-internal/fonts/       系统已安装字体族,供字体选择使用
-internal/images/      seedown-img:// 协议,为预览提供本地图片
-internal/appstate/    未保存标签状态,供关闭守卫使用
-docs/architecture.md  两端如何协作
-index.html            页面外壳
-src/                  Web 前端(TypeScript + CSS)
-  main.ts             接线、快捷键与退出确认
-  state.ts            标签、活动标签与视图模式
-  editor.ts           CodeMirror 6 配置,单个视图服务所有标签
-  tabs.ts             通过后端的打开 / 保存 / 关闭流程
-  preview.ts          markdown-it + KaTeX + DOMPurify 渲染管线
-  highlight.ts        highlight.js 语言与配色主题
-  toc.ts              大纲侧边栏
-  statusbar.ts        状态栏
-  analysis.ts         大纲与状态栏共享的 Go 文档分析缓存
-  search.ts           查找与替换面板
-  settings.ts         设置的加载 / 应用 / 持久化
-  settings-ui.ts      设置对话框
-  images.ts           本地图片源地址改写为图片协议 URL
-  ui.ts               标签栏、模式切换、面板、惰性预览
-  modal.ts            未保存更改与错误对话框
-  welcome.ts          新标签页的引导文案
-  style.css           亮色与暗色主题
-  mygo.ts             生成的类型化 IPC 绑定(mygo generate)
-mygo.config.ts        MyGo 应用标识、文件关联与构建钩子
-vite.config.ts        Vite 开发服务器与构建选项
-```

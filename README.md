@@ -81,39 +81,3 @@ go tool mygo generate  # regenerate the typed frontend bindings after
 pnpm run typecheck     # TypeScript check
 go test ./...          # Go tests
 ```
-
-## Structure
-
-```
-main.go               app entry: bindings, protocol, file opens, close guard
-e2e.go                e2e build: embeds dist and the automation plugin
-internal/document/    outline headings and text statistics
-internal/fileio/      file dialogs, encodings, newlines, safe saves, pending opens
-internal/settings/    persisted user preferences
-internal/fonts/       installed system font families for the font picker
-internal/images/      seedown-img:// protocol serving preview images
-internal/appstate/    unsaved-tab state for the close guard
-docs/architecture.md  how the halves fit together
-index.html            page shell
-src/                  web frontend (TypeScript + CSS)
-  main.ts             wiring, shortcuts and quit confirmation
-  state.ts            tabs, active tab and view mode
-  editor.ts           CodeMirror 6 setup, one view serving all tabs
-  tabs.ts             open / save / close flows over the backend
-  preview.ts          markdown-it + KaTeX + DOMPurify pipeline
-  highlight.ts        highlight.js languages and color themes
-  toc.ts              outline sidebar
-  statusbar.ts        status bar
-  analysis.ts         cached Go document analysis shared by outline and status bar
-  search.ts           find-and-replace panel
-  settings.ts         settings load / apply / persist
-  settings-ui.ts      settings dialog
-  images.ts           local image source rewriting to the image protocol
-  ui.ts               tab bar, mode switch, panes, lazy preview
-  modal.ts            unsaved-changes and error dialogs
-  welcome.ts          tour text of a new tab
-  style.css           light and dark theme
-  mygo.ts             generated typed IPC bindings (mygo generate)
-mygo.config.ts        MyGo app identity, file associations and build hooks
-vite.config.ts        Vite dev server and build options
-```
