@@ -98,7 +98,7 @@ src/                  Web 前端(TypeScript + CSS)
   search.ts           查找与替换面板
   settings.ts         设置的加载 / 应用 / 持久化
   settings-ui.ts      设置对话框
-  images.ts           本地图片路径解析与改写
+  images.ts           本地图片源地址改写为图片协议 URL
   ui.ts               标签栏、模式切换、面板、惰性预览
   modal.ts            未保存更改与错误对话框
   welcome.ts          新标签页的引导文案

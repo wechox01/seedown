@@ -13,7 +13,6 @@ import {
   type Tab,
 } from "./state";
 import { refreshEditor, showTab } from "./editor";
-import { directoryOf } from "./images";
 import { closeTab, newTab, openFiles, tabTitle } from "./tabs";
 
 let tabbar: HTMLElement;
@@ -36,7 +35,7 @@ let tabbarKey = "";
 let previewModule: Promise<typeof import("./preview")> | undefined;
 let previewSeq = 0;
 let previewRendered:
-  | { id: number; dir: string; source: string }
+  | { id: number; path: string; source: string }
   | undefined;
 
 type PreviewListener = (tabId: number) => void;
@@ -158,11 +157,11 @@ function renderModeSwitch(): void {
 /** requestPreview renders the active preview when its inputs changed. */
 function requestPreview(tab: Tab): void {
   const source = tab.state.doc.toString();
-  const dir = directoryOf(tab.path);
+  const path = tab.path;
   if (
     previewRendered &&
     previewRendered.id === tab.id &&
-    previewRendered.dir === dir &&
+    previewRendered.path === path &&
     previewRendered.source === source
   ) {
     previewSeq++; // cancel an obsolete render still waiting on the module
@@ -175,12 +174,12 @@ function requestPreview(tab: Tab): void {
     ({ renderPreview }) => {
       if (seq !== previewSeq) return;
       try {
-        renderPreview(previewPane, source, dir);
+        renderPreview(previewPane, source, path);
       } catch (err) {
         previewPane.textContent = `The preview could not be rendered: ${String(err)}`;
         return;
       }
-      previewRendered = { id: tab.id, dir, source };
+      previewRendered = { id: tab.id, path, source };
       for (const fn of previewListeners) fn(tab.id);
     },
     (err: unknown) => {

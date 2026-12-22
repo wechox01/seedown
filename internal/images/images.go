@@ -2,10 +2,10 @@
 // seedown-img:// protocol.
 //
 // The frontend rewrites the src of every local image in the rendered
-// Markdown to Scheme://localhost/?p=<absolute path>; the handler here reads
-// the file and streams it back. Relative paths are resolved to absolutes by
-// the frontend against the directory of the Markdown file, so the handler
-// only accepts absolute paths to existing regular files.
+// Markdown to Scheme://localhost/?doc=<document path>&src=<image src>; the
+// handler here resolves the source against the document's directory, reads
+// the file and streams it back. Only existing regular files with a raster
+// image extension are served.
 package images
 
 import (
@@ -27,14 +27,21 @@ func Register() error {
 	return mygo.Protocol.Handle(Scheme, http.HandlerFunc(Serve))
 }
 
-// Serve writes the image file named by the p query parameter. Paths must
-// be absolute, contain no ".." element, and name an existing regular file
+// Serve writes the image named by the src query parameter, resolved against
+// the directory of the document named by doc. The resolved path must be
+// absolute, contain no ".." element, and name an existing regular file
 // whose extension is a raster image one, so the preview cannot pull
 // arbitrary files such as keys or run script-bearing documents.
 func Serve(w http.ResponseWriter, r *http.Request) {
-	path := r.URL.Query().Get("p")
-	if path == "" {
-		http.Error(w, "an image request needs a p parameter", http.StatusBadRequest)
+	query := r.URL.Query()
+	src := query.Get("src")
+	if src == "" {
+		http.Error(w, "an image request needs a src parameter", http.StatusBadRequest)
+		return
+	}
+	path, err := resolveLocal(dirOf(query.Get("doc")), src)
+	if err != nil {
+		http.Error(w, "cannot resolve the image path", http.StatusBadRequest)
 		return
 	}
 	for _, part := range strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '\\' }) {

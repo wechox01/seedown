@@ -33,13 +33,13 @@ md.core.ruler.push("seedown_heading_lines", (state) => {
 
 /**
  * renderPreview renders markdown into pane, cleaning the HTML and
- * resolving its local images against docDir, the directory of the
- * document ("" when the document is untitled).
+ * rewriting its local images to the document's path ("" when the
+ * document is untitled).
  */
 export function renderPreview(
   pane: HTMLElement,
   markdown: string,
-  docDir: string,
+  docPath: string,
 ): void {
   const clean = DOMPurify.sanitize(md.render(markdown), {
     RETURN_DOM_FRAGMENT: true,
@@ -48,7 +48,7 @@ export function renderPreview(
     pane.replaceChildren();
     return;
   }
-  rewriteLocalImages(clean, docDir);
+  rewriteLocalImages(clean, docPath);
   const body = document.createElement("div");
   body.className = "markdown-body";
   body.append(clean);

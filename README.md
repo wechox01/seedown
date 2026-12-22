@@ -109,7 +109,7 @@ src/                  web frontend (TypeScript + CSS)
   search.ts           find-and-replace panel
   settings.ts         settings load / apply / persist
   settings-ui.ts      settings dialog
-  images.ts           local image path resolution and rewriting
+  images.ts           local image source rewriting to the image protocol
   ui.ts               tab bar, mode switch, panes, lazy preview
   modal.ts            unsaved-changes and error dialogs
   welcome.ts          tour text of a new tab

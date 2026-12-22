@@ -116,7 +116,8 @@ they show. The modules are:
 - `settings-ui.ts`, `modal.ts` — the settings dialog and the
   promise-based dialogs for unsaved changes and errors; both restore
   focus to the element they came from when they close.
-- `images.ts` — local image path resolution and rewriting (below).
+- `images.ts` — rewrites local image sources to the image protocol
+  (below), leaving external URLs untouched.
 - `ui.ts` — the app shell: tab bar, mode switch, which pane shows, and
   the lazy preview. It skips tab bar rebuilds and preview renders whose
   inputs did not change, and publishes `onPreviewRendered` for the
@@ -151,16 +152,16 @@ removing those files from the embedded frontend.
 The preview may reference local images, which the webview cannot load
 from a page. `internal/images` registers a `seedown-img` protocol
 handler; the frontend rewrites the `src` of local images to
-`seedown-img://localhost/?p=<urlencoded absolute path>`, resolving
-relative paths against the document's directory. Resolution strips
-query and fragment parts, decodes percent-escape sequences (so a file
-name that literally contains `%20` must be written `%2520`), and
-understands Unix roots, Windows drive letters, drive-relative leading
-slashes, `file://` URLs and UNC shares. Other URL schemes pass through
-untouched. The handler accepts only absolute paths without a `..` element, restricted
-to bitmap extensions (SVG is refused as a script risk) that exist as
-regular files, and serves them with `http.ServeContent` for Range
-support.
+`seedown-img://localhost/?doc=<document path>&src=<image src>` and
+leaves other URL schemes untouched. The handler resolves the source
+against the document's directory. Resolution strips query and fragment
+parts, decodes percent-escape sequences (so a file name that literally
+contains `%20` must be written `%2520`), and understands Unix roots,
+Windows drive letters, drive-relative leading slashes, `file://` URLs
+and UNC shares. The resolved path must be absolute without a `..`
+element, restricted to bitmap extensions (SVG is refused as a script
+risk) that exist as regular files, and is served with
+`http.ServeContent` for Range support.
 
 ## Settings persistence
 
