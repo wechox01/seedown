@@ -1,3 +1,5 @@
+English | [简体中文](README.zh-CN.md)
+
 # Seedown
 
 A minimal Markdown editor for the desktop, built with
@@ -103,6 +105,7 @@ src/                  web frontend (TypeScript + CSS)
   modal.ts            unsaved-changes and error dialogs
   welcome.ts          tour text of a new tab
   style.css           light and dark theme
+  mygo.ts             generated typed IPC bindings (mygo generate)
 mygo.config.ts        MyGo app identity and build hooks
 vite.config.ts        Vite dev server and build options
 ```
