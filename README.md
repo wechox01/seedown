@@ -88,6 +88,7 @@ go test ./...          # Go tests
 ```
 main.go               app entry: bindings, protocol, file opens, close guard
 e2e.go                e2e build: embeds dist and the automation plugin
+internal/document/    outline headings and text statistics
 internal/fileio/      file dialogs, encodings, newlines, safe saves, pending opens
 internal/settings/    persisted user preferences
 internal/fonts/       installed system font families for the font picker
@@ -103,7 +104,8 @@ src/                  web frontend (TypeScript + CSS)
   preview.ts          markdown-it + KaTeX + DOMPurify pipeline
   highlight.ts        highlight.js languages and color themes
   toc.ts              outline sidebar
-  statusbar.ts        status bar statistics
+  statusbar.ts        status bar
+  analysis.ts         cached Go document analysis shared by outline and status bar
   search.ts           find-and-replace panel
   settings.ts         settings load / apply / persist
   settings-ui.ts      settings dialog

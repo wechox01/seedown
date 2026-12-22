@@ -77,6 +77,7 @@ go test ./...          # Go 测试
 ```
 main.go               应用入口:绑定服务、协议、文件打开、关闭守卫
 e2e.go                e2e 构建:嵌入 dist 与自动化插件
+internal/document/    大纲标题与文本统计
 internal/fileio/      文件对话框、编码、换行、安全保存、待打开文件
 internal/settings/    持久化的用户偏好
 internal/fonts/       系统已安装字体族,供字体选择使用
@@ -92,7 +93,8 @@ src/                  Web 前端(TypeScript + CSS)
   preview.ts          markdown-it + KaTeX + DOMPurify 渲染管线
   highlight.ts        highlight.js 语言与配色主题
   toc.ts              大纲侧边栏
-  statusbar.ts        状态栏统计
+  statusbar.ts        状态栏
+  analysis.ts         大纲与状态栏共享的 Go 文档分析缓存
   search.ts           查找与替换面板
   settings.ts         设置的加载 / 应用 / 持久化
   settings-ui.ts      设置对话框

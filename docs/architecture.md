@@ -27,6 +27,12 @@ struct that `main.go` registers with `mygo.Bind`:
   system asked the app to open (`AddPending`), broadcasts the
   `open-files` event when one arrives, and drains the queue in
   `takePending`.
+- `internal/document` — `DocumentService` with `analyze`, returning the
+  outline headings and the character and word counts of a document in
+  one call. Headings are parsed line by line (ATX and setext, skipping
+  fenced and indented code) and their levels mapped to dense 1-based
+  indent depths. Characters are code points without newlines; words are
+  CJK characters plus runs of ASCII letters and digits.
 - `internal/settings` — `SettingsService` with `load`, `save` and
   `path`, storing one JSON file under `os.UserConfigDir()`.
 - `internal/fonts` — `FontService` with `list`, returning the installed
@@ -87,15 +93,17 @@ they show. The modules are:
 - `preview.ts`, `highlight.ts` — the render pipeline (below). The
   preview module is imported on the first preview, so startup loads
   only the editor and shell.
-- `toc.ts` — a line-level heading parser (ATX and setext, skipping
-  fenced and indented code) for the outline sidebar, click-to-scroll in
-  either mode and an entry highlighted to the current position. It
-  caches the rendered entries and preview heading marks and tracks
-  preview scrolling once per animation frame.
-- `statusbar.ts` — mode, path, newline, encoding, and character and
-  word counts. Characters are code points without newlines; words are
-  CJK characters plus runs of ASCII letters and digits. Typing updates
-  are debounced and counts are cached per immutable document.
+- `toc.ts` — renders the outline sidebar from the headings
+  `DocumentService.Analyze` returns, click-to-scroll in either mode and
+  an entry highlighted to the current position. It keeps the rendered
+  entries and preview heading marks and tracks preview scrolling once
+  per animation frame.
+- `statusbar.ts` — mode, path, newline, encoding, and the character and
+  word counts from `DocumentService.Analyze`. Typing updates are
+  debounced.
+- `analysis.ts` — caches the Go analysis per immutable editor document,
+  so the outline and the status bar share one backend call for each
+  changed document.
 - `search.ts` — the find-and-replace panel. It uses
   `@codemirror/search`'s query, highlight and replace commands but
   replaces the default panel UI with its own DOM. The panel focuses the

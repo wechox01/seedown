@@ -4,8 +4,33 @@ import { bind, event } from "mygo-runtime";
 
 // ---- Types ----
 
+/** Analysis is what the frontend shows about a document. */
+export interface Analysis {
+  /** Chars counts the code points other than newlines. */
+  chars: number;
+  /** Words counts CJK characters plus runs of ASCII letters and digits. */
+  words: number;
+  /** Headings are the document's headings in document order. */
+  headings: Heading[];
+}
+
 /** Encoding is a text encoding Seedown reads and writes. */
 export type Encoding = "utf-8" | "utf-8-bom" | "gb18030" | "gbk";
+
+/** Heading is one heading of a Markdown document. */
+export interface Heading {
+  /** Line is the 1-based source line the heading starts on. */
+  line: number;
+  /** Level is the heading level: 1 for `#`, 6 for `######`. */
+  level: number;
+  /**
+   * Depth is the heading's level mapped to a dense 1-based indent depth,
+   * so a document using only `#` and `###` indents them as 1 and 2.
+   */
+  depth: number;
+  /** Text is the heading's text without its markers. */
+  text: string;
+}
 
 /** Newline is a newline style. */
 export type Newline = "CRLF" | "LF" | "CR";
@@ -55,6 +80,12 @@ export interface Settings {
 }
 
 // ---- Services ----
+
+/** DocumentService analyzes Markdown documents for the frontend. */
+export const DocumentService = {
+  /** Analyze returns the text statistics and outline headings of content. */
+  analyze: bind<[string], Analysis>("DocumentService.Analyze", (content: string) => [content]),
+} as const;
 
 /** FileService opens and saves files for the frontend. */
 export const FileService = {

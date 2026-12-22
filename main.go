@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"seedown/internal/appstate"
+	"seedown/internal/document"
 	"seedown/internal/fileio"
 	"seedown/internal/fonts"
 	"seedown/internal/images"
@@ -30,6 +31,7 @@ func main() {
 		log.Fatal(err)
 	}
 	state := &appstate.AppStateService{}
+	mygo.Bind(document.DocumentService{})
 	mygo.Bind(fileio.FileService{})
 	mygo.Bind(fonts.FontService{})
 	mygo.Bind(preferences)
