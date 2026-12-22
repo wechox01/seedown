@@ -13,17 +13,6 @@ export const FONT_MAX = 32;
 export const DEFAULT_FONT_STACK =
   'ui-monospace, "Cascadia Mono", Consolas, "Noto Sans Mono CJK SC", monospace';
 
-/** The monospace families the settings' font picker offers. */
-export const FONT_PRESETS = [
-  "JetBrains Mono",
-  "Cascadia Mono",
-  "Source Code Pro",
-  "Consolas",
-  "Menlo",
-  "DejaVu Sans Mono",
-  "Noto Sans Mono CJK SC",
-];
-
 /** The values Restore Defaults puts back. */
 export const DEFAULT_SETTINGS: Settings = {
   fontFamily: "",

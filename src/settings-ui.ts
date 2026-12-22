@@ -2,13 +2,12 @@
 // at once, so it needs no confirm step. Restore Defaults puts the
 // factory values back.
 
-import type { Newline, PathFormat } from "./mygo";
+import { FontService, type Newline, type PathFormat } from "./mygo";
 import { trapTabKey } from "./modal";
 import {
   DEFAULT_SETTINGS,
   FONT_MAX,
   FONT_MIN,
-  FONT_PRESETS,
   getSettings,
   updateSettings,
 } from "./settings";
@@ -72,22 +71,30 @@ function build(): HTMLElement {
   font.type = "text";
   font.className = "settings-font";
   font.placeholder = "Default";
-  font.setAttribute("list", "font-presets");
+  font.setAttribute("list", "system-fonts");
   font.setAttribute("aria-label", "Font family");
   font.value = getSettings().fontFamily;
-  const presets = document.createElement("datalist");
-  presets.id = "font-presets";
-  for (const name of FONT_PRESETS) {
-    const option = document.createElement("option");
-    option.value = name;
-    presets.append(option);
-  }
+  const families = document.createElement("datalist");
+  families.id = "system-fonts";
+  // The list arrives asynchronously; the input stays freely editable, so a
+  // slow or failed lookup never blocks choosing a font.
+  void FontService.list()
+    .then((names) => {
+      const options = document.createDocumentFragment();
+      for (const name of names) {
+        const option = document.createElement("option");
+        option.value = name;
+        options.append(option);
+      }
+      families.replaceChildren(options);
+    })
+    .catch(() => {});
   font.addEventListener("change", () => {
     const family = font.value.trim();
     font.value = family;
     updateSettings({ fontFamily: family });
   });
-  grid.append(row("Font", font, presets));
+  grid.append(row("Font", font, families));
 
   const size = document.createElement("input");
   size.type = "number";

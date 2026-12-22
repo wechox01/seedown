@@ -32,9 +32,9 @@ Windows, Linux and macOS.
   GBK/GB18030 files with CRLF, LF or CR newlines, per file.
 - Find and replace: case, whole-word and regular-expression matching,
   replace one or all, with a match counter.
-- Settings: editor font and size, path separator display, default
-  newline for new files and the outline's visibility, applied and
-  persisted at once.
+- Settings: editor font (picked from installed system fonts or typed
+  freely) and size, path separator display, default newline for new
+  files and the outline's visibility, applied and persisted at once.
 
 ## Keyboard shortcuts
 
@@ -88,6 +88,7 @@ main.go               app entry: bindings, protocol, file opens, close guard
 e2e.go                e2e build: embeds dist and the automation plugin
 internal/fileio/      file dialogs, encodings, newlines, safe saves, pending opens
 internal/settings/    persisted user preferences
+internal/fonts/       installed system font families for the font picker
 internal/images/      seedown-img:// protocol serving preview images
 internal/appstate/    unsaved-tab state for the close guard
 docs/architecture.md  how the halves fit together

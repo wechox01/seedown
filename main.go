@@ -7,6 +7,7 @@ import (
 
 	"seedown/internal/appstate"
 	"seedown/internal/fileio"
+	"seedown/internal/fonts"
 	"seedown/internal/images"
 	"seedown/internal/settings"
 )
@@ -30,6 +31,7 @@ func main() {
 	}
 	state := &appstate.AppStateService{}
 	mygo.Bind(fileio.FileService{})
+	mygo.Bind(fonts.FontService{})
 	mygo.Bind(preferences)
 	mygo.Bind(state)
 

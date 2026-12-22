@@ -77,6 +77,17 @@ export const FileService = {
   takePending: bind<[], string[]>("FileService.TakePending", () => []),
 } as const;
 
+/** FontService lists the system font families offered by the settings dialog. */
+export const FontService = {
+  /**
+   * List returns the installed font family names, sorted and without
+   * duplicates. On Linux it asks fontconfig first and scans the font
+   * directories when fontconfig is unavailable; elsewhere it scans the
+   * platform's font directories. Unreadable fonts and directories are skipped.
+   */
+  list: bind<[], string[]>("FontService.List", () => []),
+} as const;
+
 /** SettingsService stores settings in a JSON file. */
 export const SettingsService = {
   /**

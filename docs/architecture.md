@@ -29,6 +29,11 @@ struct that `main.go` registers with `mygo.Bind`:
   `takePending`.
 - `internal/settings` — `SettingsService` with `load`, `save` and
   `path`, storing one JSON file under `os.UserConfigDir()`.
+- `internal/fonts` — `FontService` with `list`, returning the installed
+  system font families sorted and deduplicated for the settings dialog.
+  On Linux it reads fontconfig through `fc-list` and falls back to
+  scanning the font directories; macOS and Windows scan their system and
+  user font directories with a pure-Go SFNT name reader.
 - `internal/appstate` — `AppStateService`, the one bit of shared state
   between the halves: whether unsaved tabs exist, used by the window
   close guard, plus `closeWindow` for the frontend to close for real.
@@ -155,7 +160,10 @@ support.
 `os.UserConfigDir()/seedown/settings.json`; the first load writes the
 defaults. Values carried: editor font family and size (clamped in both
 the dialog and the loader), path separator display format, default
-newline for new files, and the outline's visibility. The frontend
+newline for new files, and the outline's visibility. The settings
+dialog fills the font field's datalist from `FontService.List` while
+keeping the field freely editable, so any family the system resolves
+can be entered even if it is missing from the list. The frontend
 applies font settings as CSS variables on the document root, so the
 editor and preview pick them up without rerenders.
 
