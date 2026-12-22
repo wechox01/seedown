@@ -20,12 +20,48 @@ const md = new MarkdownIt({
   highlight,
 }).use(katex).use(tasklist).use(footnote);
 
-// Every heading keeps the source line it starts on, so the outline can
-// scroll the preview to a heading. DOMPurify keeps data-* attributes.
-md.core.ruler.push("seedown_heading_lines", (state) => {
+// Block tokens whose element anchors a source line. Headings keep
+// data-line for the outline; every top-level block (plus the items of a
+// top-level list, which render as one tall element) keeps data-src-line
+// for scroll sync between the editor and the preview. DOMPurify keeps
+// data-* attributes.
+const lineBlockTypes = new Set([
+  "paragraph_open",
+  "heading_open",
+  "fence",
+  "code_block",
+  "html_block",
+  "hr",
+  "blockquote_open",
+  "table_open",
+  "bullet_list_open",
+  "ordered_list_open",
+  "math_block",
+]);
+
+md.core.ruler.push("seedown_source_lines", (state) => {
+  let depth = 0;
+  let listDepth = -1;
   for (const token of state.tokens) {
-    if (token.type === "heading_open" && token.map) {
-      token.attrSet("data-line", String(token.map[0] + 1));
+    const opens = token.nesting > 0;
+    const atTop =
+      depth === 0 ||
+      (depth === 1 && listDepth === 1 && token.type === "list_item_open");
+    if (opens && atTop && token.map && lineBlockTypes.has(token.type)) {
+      token.attrSet("data-src-line", String(token.map[0] + 1));
+    }
+    if (opens) {
+      if (
+        depth === 0 &&
+        (token.type === "bullet_list_open" ||
+          token.type === "ordered_list_open")
+      ) {
+        listDepth = 1;
+      }
+      depth++;
+    } else if (token.nesting < 0) {
+      depth--;
+      if (depth === 0 && token.type === "list_close") listDepth = -1;
     }
   }
   return true;

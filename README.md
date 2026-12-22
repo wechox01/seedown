@@ -17,8 +17,9 @@ Windows, Linux and macOS.
   highlighting and undo/redo.
 - Live preview: CommonMark rendering with tables, task lists, footnotes,
   KaTeX math (`$…$` inline, `$$…$$` block), highlight.js code colors for
-  common languages and DOMPurify sanitization. The preview stack loads on
-  the first preview, so editing starts light.
+  common languages and DOMPurify sanitization. Switching between editing
+  and previewing keeps the same part of the document in view. The preview
+  stack loads on the first preview, so editing starts light.
 - Outline sidebar: the document's headings, with a click to jump and an
   entry tracking the current position; toggle it from the title bar or a
   shortcut.

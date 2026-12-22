@@ -10,10 +10,12 @@ import {
   setActive,
   setMode,
   tabs,
+  type Mode,
   type Tab,
 } from "./state";
-import { refreshEditor, showTab } from "./editor";
+import { refreshEditor, showTab, scrollToLine } from "./editor";
 import { closeTab, newTab, openFiles, tabTitle } from "./tabs";
+import { previewTargetLine, scrollPreviewToEditor } from "./scrollsync";
 
 let tabbar: HTMLElement;
 let editorHost: HTMLElement;
@@ -27,6 +29,13 @@ let shownId = 0;
 
 /** editorShown records whether the editor pane was visible last sync. */
 let editorShown = false;
+
+/** lastMode is the mode of the previous sync, to detect mode switches. */
+let lastMode: Mode = mode;
+
+/** pendingPreviewSync defers the editor-to-preview scroll sync to when
+ * the preview pane's content is ready. */
+let pendingPreviewSync = false;
 
 /** tabbarKey is the rendered tab bar's inputs, to skip identical renders. */
 let tabbarKey = "";
@@ -76,6 +85,12 @@ function sync(): void {
   renderTabbar();
   renderModeSwitch();
 
+  const toPreview = mode === "preview" && lastMode !== "preview";
+  const toEdit = mode === "edit" && lastMode === "preview";
+  lastMode = mode;
+  // Read the preview's position while its pane is still on screen.
+  const previewLine = toEdit ? previewTargetLine(previewPane) : 0;
+
   const tab = activeTab();
   const editorVisible = tab !== undefined && mode === "edit";
   emptyPane.hidden = tab !== undefined;
@@ -85,6 +100,7 @@ function sync(): void {
     shownId = 0;
     editorShown = false;
     previewSeq++;
+    pendingPreviewSync = false;
     return;
   }
 
@@ -92,16 +108,19 @@ function sync(): void {
     shownId = tab.id;
     showTab(tab);
   } else if (editorVisible && !editorShown) {
-    // The editor pane just came back: re-measure it and keep the
-    // keyboard there.
+    // The editor pane just came back: show the part of the document the
+    // preview displayed, then re-measure and keep the keyboard there.
+    if (toEdit && previewLine > 0) scrollToLine(previewLine);
     refreshEditor();
   }
   editorShown = editorVisible;
 
   if (mode === "preview") {
+    if (toPreview) pendingPreviewSync = true;
     requestPreview(tab);
   } else {
     previewSeq++;
+    pendingPreviewSync = false;
   }
 }
 
@@ -165,6 +184,7 @@ function requestPreview(tab: Tab): void {
     previewRendered.source === source
   ) {
     previewSeq++; // cancel an obsolete render still waiting on the module
+    applyPreviewSync();
     return;
   }
 
@@ -176,17 +196,30 @@ function requestPreview(tab: Tab): void {
       try {
         renderPreview(previewPane, source, path);
       } catch (err) {
+        pendingPreviewSync = false;
         previewPane.textContent = `The preview could not be rendered: ${String(err)}`;
         return;
       }
       previewRendered = { id: tab.id, path, source };
       for (const fn of previewListeners) fn(tab.id);
+      // A fresh preview shows the tab's remembered position, the same
+      // spot the editor would restore.
+      pendingPreviewSync = false;
+      if (mode === "preview") scrollPreviewToEditor(previewPane);
     },
     (err: unknown) => {
       if (previewModule === loading) previewModule = undefined;
       if (seq === previewSeq) {
+        pendingPreviewSync = false;
         previewPane.textContent = `The preview could not be loaded: ${String(err)}`;
       }
     },
   );
+}
+
+/** applyPreviewSync lines the fresh preview up with the editor. */
+function applyPreviewSync(): void {
+  if (!pendingPreviewSync) return;
+  pendingPreviewSync = false;
+  scrollPreviewToEditor(previewPane);
 }

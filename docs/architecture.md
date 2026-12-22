@@ -101,6 +101,13 @@ they show. The modules are:
 - `preview.ts`, `highlight.ts` — the render pipeline (below). The
   preview module is imported on the first preview, so startup loads
   only the editor and shell.
+- `scrollsync.ts` — keeps the editor and the preview at the same part of
+  the document across mode switches. Both directions map positions
+  through the preview blocks' `data-src-line` attributes (below): the
+  editor's top visible line picks the preview block to align, and the
+  preview's top edge picks the editor line to reveal, with positions
+  inside a block spread evenly over its source lines. Scrolling to
+  either end of one pane scrolls the other to its end.
 - `toc.ts` — renders the outline sidebar from the headings
   `DocumentService.Analyze` returns, click-to-scroll in either mode and
   an entry highlighted to the current position. It keeps the rendered
@@ -141,7 +148,10 @@ the keys first.
 `preview.ts` builds one `markdown-it` instance with the KaTeX,
 task-list and footnote plugins. A core rule stamps every `heading_open`
 token with its source line as `data-line`, which the outline uses to
-scroll the preview. The rendered HTML goes through DOMPurify with
+scroll the preview, and stamps top-level block tokens (plus the items of
+a top-level list, which render as one tall element) with their first
+source line as `data-src-line`, which scroll sync maps through. The
+rendered HTML goes through DOMPurify with
 `RETURN_DOM_FRAGMENT` before insertion. `highlight.ts` registers a
 curated set of highlight.js languages on the core build and supplies
 two inline stylesheets wrapped in `prefers-color-scheme` media queries,
