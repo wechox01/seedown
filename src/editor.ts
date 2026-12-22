@@ -25,7 +25,7 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { tags } from "@lezer/highlight";
+import { Tag, tags } from "@lezer/highlight";
 import { activeTab, mode, notify, type Tab } from "./state";
 import { searchPanelExtension } from "./search";
 
@@ -57,6 +57,8 @@ function onUpdate(update: import("@codemirror/view").ViewUpdate): void {
   for (const fn of activityListeners) fn();
 }
 
+
+const mathTag = Tag.define();
 
 // Syntax colors come from CSS variables, so both editor and preview follow
 // the light and dark themes without reconfiguring the state.
@@ -98,7 +100,82 @@ const editorHighlightStyle = HighlightStyle.define([
     color: "var(--syntax-constant)",
   },
   { tag: tags.invalid, color: "var(--syntax-invalid)" },
+  { tag: mathTag, color: "var(--syntax-math)" },
 ]);
+
+function isSpace(ch: number): boolean {
+  return ch === 32 || ch === 9 || ch === 10 || ch === 13;
+}
+
+function isWordChar(ch: number): boolean {
+  return (
+    (ch >= 48 && ch <= 57) ||
+    (ch >= 65 && ch <= 90) ||
+    (ch >= 97 && ch <= 122) ||
+    ch === 95
+  );
+}
+
+function isEscaped(cx: { char(pos: number): number }, pos: number): boolean {
+  let slashes = 0;
+  for (let i = pos - 1; i >= 0 && cx.char(i) === 92; i--) slashes++;
+  return slashes % 2 === 1;
+}
+
+// Math nodes keep formulas opaque to inline markup parsing, so brackets
+// like \left[...\right] are not mistaken for markdown links.
+const editorMarkdown = markdown({
+  base: markdownLanguage,
+  extensions: {
+    defineNodes: [
+      { name: "InlineMath", style: mathTag },
+      { name: "DisplayMath", style: mathTag },
+    ],
+    parseInline: [
+      {
+        name: "Math",
+        before: "Link",
+        parse(cx, next, pos) {
+          if (next !== 36 || isEscaped(cx, pos)) return -1;
+          const display = cx.char(pos + 1) === 36;
+          const start = pos + (display ? 2 : 1);
+          if (start >= cx.end) return -1;
+          if (!display) {
+            if (isSpace(cx.char(start))) return -1;
+            const before = cx.char(pos - 1);
+            if (before === 36 || (before >= 0 && isWordChar(before))) {
+              return -1;
+            }
+          }
+          if (display) {
+            for (let i = start; i < cx.end - 1; i++) {
+              if (
+                cx.char(i) === 36 &&
+                cx.char(i + 1) === 36 &&
+                !isEscaped(cx, i)
+              ) {
+                if (i === start) return -1;
+                cx.addElement(cx.elt("DisplayMath", pos, i + 2));
+                return i + 2;
+              }
+            }
+            return -1;
+          }
+          for (let i = start; i < cx.end; i++) {
+            if (cx.char(i) !== 36 || isEscaped(cx, i)) continue;
+            const prev = cx.char(i - 1);
+            const after = cx.char(i + 1);
+            if (isSpace(prev) || after === 36) continue;
+            if (after >= 0 && !isSpace(after) && isWordChar(after)) continue;
+            cx.addElement(cx.elt("InlineMath", pos, i + 1));
+            return i + 1;
+          }
+          return -1;
+        },
+      },
+    ],
+  },
+});
 
 const extensions = [
   lineNumbers(),
@@ -118,7 +195,7 @@ const extensions = [
   rectangularSelection(),
   crosshairCursor(),
   EditorView.lineWrapping,
-  markdown({ base: markdownLanguage }),
+  editorMarkdown,
   keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
   EditorView.updateListener.of(onUpdate),
 ];
