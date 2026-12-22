@@ -566,7 +566,6 @@ body {
 #preview {
   overflow-y: auto;
   padding: 40px 56px 120px;
-  scrollbar-width: thin;
 }
 
 .markdown-body {

@@ -49,5 +49,8 @@ export function renderPreview(
     return;
   }
   rewriteLocalImages(clean, docDir);
-  pane.replaceChildren(clean);
+  const body = document.createElement("div");
+  body.className = "markdown-body";
+  body.append(clean);
+  pane.replaceChildren(body);
 }
