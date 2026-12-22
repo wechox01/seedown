@@ -75,6 +75,12 @@ export interface Settings {
 export const DocumentService = {
   /** Analyze returns the text statistics and outline headings of content. */
   analyze: bind<[string], Analysis>("DocumentService.Analyze", (content: string) => [content]),
+  /**
+   * Render renders the Markdown content into the HTML fragment the preview
+   * pane shows. docPath is the path of the document the content belongs to,
+   * "" when it is untitled; local image sources are rewritten against it.
+   */
+  render: bind<[string, string], string>("DocumentService.Render", (content: string, docPath: string) => [content, docPath]),
 } as const;
 
 /** FileService opens and saves files for the frontend. */

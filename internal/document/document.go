@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"seedown/internal/markdown"
 )
 
 // Heading is one heading of a Markdown document.
@@ -42,6 +44,17 @@ func (DocumentService) Analyze(content string) Analysis {
 		Words:    words,
 		Headings: withDepths(parseHeadings(content)),
 	}
+}
+
+// Render renders the Markdown content into the HTML fragment the preview
+// pane shows. docPath is the path of the document the content belongs to,
+// "" when it is untitled; local image sources are rewritten against it.
+func (DocumentService) Render(content, docPath string) (string, error) {
+	html, err := markdown.Render([]byte(content), docPath)
+	if err != nil {
+		return "", err
+	}
+	return string(html), nil
 }
 
 var (
