@@ -16,10 +16,11 @@ Windows, Linux and macOS.
 - CodeMirror 6 editor with line numbers, line wrapping, Markdown syntax
   highlighting and undo/redo.
 - Live preview: CommonMark rendering with tables, task lists, footnotes,
-  KaTeX math (`$…$` inline, `$$…$$` block), highlight.js code colors for
-  common languages and DOMPurify sanitization. Switching between editing
-  and previewing keeps the same part of the document in view. The preview
-  stack loads on the first preview, so editing starts light.
+  KaTeX math (`$…$` inline, `$$…$$` block) and chroma code colors for
+  common languages, all rendered by the Go side, which omits raw HTML
+  and dangerous URLs. Switching between editing and previewing keeps
+  the same part of the document in view. The preview stack loads on the
+  first preview, so editing starts light.
 - Outline sidebar: the document's headings, with a click to jump and an
   entry tracking the current position; toggle it from the title bar or a
   shortcut.

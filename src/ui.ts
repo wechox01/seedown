@@ -190,31 +190,36 @@ function requestPreview(tab: Tab): void {
 
   const seq = ++previewSeq;
   const loading = (previewModule ??= import("./preview"));
-  void loading.then(
-    ({ renderPreview }) => {
-      if (seq !== previewSeq) return;
-      try {
-        renderPreview(previewPane, source, path);
-      } catch (err) {
-        pendingPreviewSync = false;
-        previewPane.textContent = `The preview could not be rendered: ${String(err)}`;
-        return;
-      }
-      previewRendered = { id: tab.id, path, source };
-      for (const fn of previewListeners) fn(tab.id);
-      // A fresh preview shows the tab's remembered position, the same
-      // spot the editor would restore.
-      pendingPreviewSync = false;
-      if (mode === "preview") scrollPreviewToEditor(previewPane);
-    },
-    (err: unknown) => {
+  void (async () => {
+    let render: typeof import("./preview").renderPreview;
+    try {
+      ({ renderPreview: render } = await loading);
+    } catch (err) {
       if (previewModule === loading) previewModule = undefined;
       if (seq === previewSeq) {
         pendingPreviewSync = false;
         previewPane.textContent = `The preview could not be loaded: ${String(err)}`;
       }
-    },
-  );
+      return;
+    }
+    if (seq !== previewSeq) return;
+    try {
+      await render(previewPane, source, path);
+    } catch (err) {
+      if (seq === previewSeq) {
+        pendingPreviewSync = false;
+        previewPane.textContent = `The preview could not be rendered: ${String(err)}`;
+      }
+      return;
+    }
+    if (seq !== previewSeq) return;
+    previewRendered = { id: tab.id, path, source };
+    for (const fn of previewListeners) fn(tab.id);
+    // A fresh preview shows the tab's remembered position, the same
+    // spot the editor would restore.
+    pendingPreviewSync = false;
+    if (mode === "preview") scrollPreviewToEditor(previewPane);
+  })();
 }
 
 /** applyPreviewSync lines the fresh preview up with the editor. */

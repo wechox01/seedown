@@ -1,92 +1,46 @@
-// The preview pipeline: markdown-it renders the CommonMark source with
-// task lists, footnotes, KaTeX math and highlight.js code colors,
-// DOMPurify cleans the HTML and local image paths get rewritten to the
-// seedown-img:// scheme.
+// The preview pipeline: the Go DocumentService renders the Markdown
+// source into HTML (goldmark with GFM, footnotes, KaTeX math elements,
+// chroma code colors and the source line anchors used by scroll sync
+// and the outline); this module inserts the HTML into the pane and
+// renders the math elements with KaTeX.
 
-import MarkdownIt from "markdown-it";
-import { katex } from "@mdit/plugin-katex";
-import { tasklist } from "@mdit/plugin-tasklist";
-import { footnote } from "@mdit/plugin-footnote";
-import DOMPurify from "dompurify";
+import katex from "katex";
 import "katex/dist/katex.min.css";
-import { highlight, installTheme } from "./highlight";
-import { rewriteLocalImages } from "./images";
-
-installTheme();
-
-const md = new MarkdownIt({
-  html: false,
-  linkify: true,
-  highlight,
-}).use(katex).use(tasklist).use(footnote);
-
-// Block tokens whose element anchors a source line. Headings keep
-// data-line for the outline; every top-level block (plus the items of a
-// top-level list, which render as one tall element) keeps data-src-line
-// for scroll sync between the editor and the preview. DOMPurify keeps
-// data-* attributes.
-const lineBlockTypes = new Set([
-  "paragraph_open",
-  "heading_open",
-  "fence",
-  "code_block",
-  "html_block",
-  "hr",
-  "blockquote_open",
-  "table_open",
-  "bullet_list_open",
-  "ordered_list_open",
-  "math_block",
-]);
-
-md.core.ruler.push("seedown_source_lines", (state) => {
-  let depth = 0;
-  let listDepth = -1;
-  for (const token of state.tokens) {
-    const opens = token.nesting > 0;
-    const atTop =
-      depth === 0 ||
-      (depth === 1 && listDepth === 1 && token.type === "list_item_open");
-    if (opens && atTop && token.map && lineBlockTypes.has(token.type)) {
-      token.attrSet("data-src-line", String(token.map[0] + 1));
-    }
-    if (opens) {
-      if (
-        depth === 0 &&
-        (token.type === "bullet_list_open" ||
-          token.type === "ordered_list_open")
-      ) {
-        listDepth = 1;
-      }
-      depth++;
-    } else if (token.nesting < 0) {
-      depth--;
-      if (depth === 0 && token.type === "list_close") listDepth = -1;
-    }
-  }
-  return true;
-});
+import { DocumentService } from "./mygo";
 
 /**
- * renderPreview renders markdown into pane, cleaning the HTML and
- * rewriting its local images to the document's path ("" when the
- * document is untitled).
+ * renderPreview renders markdown into pane with the Go side, docPath
+ * being the document's path ("" when it is untitled). The returned
+ * promise settles once the pane holds the new content.
  */
-export function renderPreview(
+export async function renderPreview(
   pane: HTMLElement,
   markdown: string,
   docPath: string,
-): void {
-  const clean = DOMPurify.sanitize(md.render(markdown), {
-    RETURN_DOM_FRAGMENT: true,
-  });
-  if (!clean) {
-    pane.replaceChildren();
-    return;
-  }
-  rewriteLocalImages(clean, docPath);
+): Promise<void> {
+  const html = await DocumentService.render(markdown, docPath);
   const body = document.createElement("div");
   body.className = "markdown-body";
-  body.append(clean);
+  // The Go renderer omits raw HTML and neutralizes dangerous URLs.
+  body.innerHTML = html;
+  renderMath(body);
   pane.replaceChildren(body);
+}
+
+/**
+ * renderMath hands every math element's source, which Go left as the
+ * element's text, to KaTeX. A formula KaTeX cannot parse keeps its
+ * source text.
+ */
+function renderMath(root: HTMLElement): void {
+  for (const el of root.querySelectorAll<HTMLElement>(".math-inline, .math-block")) {
+    const tex = el.textContent ?? "";
+    try {
+      katex.render(tex, el, {
+        displayMode: el.classList.contains("math-block"),
+      });
+    } catch {
+      el.textContent = tex;
+    }
+  }
 }

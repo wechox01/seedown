@@ -98,9 +98,9 @@ they show. The modules are:
   Each tab remembers its encoding and newline; a dirty tab asks before
   closing. `openPendingFiles` drains files the system asked to open and
   reads each into a tab.
-- `preview.ts`, `highlight.ts` — the render pipeline (below). The
-  preview module is imported on the first preview, so startup loads
-  only the editor and shell.
+- `preview.ts` — the render pipeline (below). The preview module is
+  imported on the first preview, so startup loads only the editor and
+  shell.
 - `scrollsync.ts` — keeps the editor and the preview at the same part of
   the document across mode switches. Both directions map positions
   through the preview blocks' `data-src-line` attributes (below): the
@@ -131,8 +131,6 @@ they show. The modules are:
 - `settings-ui.ts`, `modal.ts` — the settings dialog and the
   promise-based dialogs for unsaved changes and errors; both restore
   focus to the element they came from when they close.
-- `images.ts` — rewrites local image sources to the image protocol
-  (below), leaving external URLs untouched.
 - `ui.ts` — the app shell: tab bar, mode switch, which pane shows, and
   the lazy preview. It skips tab bar rebuilds and preview renders whose
   inputs did not change, and publishes `onPreviewRendered` for the
@@ -145,19 +143,23 @@ the keys first.
 
 ## Render pipeline
 
-`preview.ts` builds one `markdown-it` instance with the KaTeX,
-task-list and footnote plugins. A core rule stamps every `heading_open`
-token with its source line as `data-line`, which the outline uses to
-scroll the preview, and stamps top-level block tokens (plus the items of
-a top-level list, which render as one tall element) with their first
-source line as `data-src-line`, which scroll sync maps through. The
-rendered HTML goes through DOMPurify with
-`RETURN_DOM_FRAGMENT` before insertion. `highlight.ts` registers a
-curated set of highlight.js languages on the core build and supplies
-two inline stylesheets wrapped in `prefers-color-scheme` media queries,
-so following the system theme needs no rerender. The whole preview
-stack is a dynamic import, keeping it out of the startup bundle; the
-outline learns about each completed render through
+The Go side renders the Markdown: `DocumentService.Render` turns the
+source into the preview pane's HTML through `internal/markdown`
+(goldmark with GFM, footnotes and the math extension, chroma code
+colors). Raw HTML is omitted and dangerous URLs are neutralized on the
+Go side.
+The renderer stamps every heading with its source line as `data-line`,
+which the outline uses to scroll the preview, and stamps top-level
+blocks (plus the items of a top-level list, which render as one tall
+element) with their first source line as `data-src-line`, which scroll
+sync maps through.
+
+`preview.ts` inserts the returned HTML into the pane and renders its
+math: every `.math-inline` and `.math-block` element carries the
+HTML-escaped math source as its text, and KaTeX renders it back into
+the element, keeping the source text when a formula cannot be parsed.
+The whole preview stack is a dynamic import, keeping it out of the
+startup bundle; the outline learns about each completed render through
 `onPreviewRendered`.
 
 The build serves only KaTeX's woff2 fonts. A small Vite plugin strips
@@ -169,7 +171,7 @@ removing those files from the embedded frontend.
 
 The preview may reference local images, which the webview cannot load
 from a page. `internal/images` registers a `seedown-img` protocol
-handler; the frontend rewrites the `src` of local images to
+handler; the Go renderer rewrites the `src` of local images to
 `seedown-img://localhost/?doc=<document path>&src=<image src>` and
 leaves other URL schemes untouched. On Windows WebView2 cannot load a
 custom scheme URL from a page, so there the frontend uses

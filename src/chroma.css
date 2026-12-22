@@ -1,6 +1,5 @@
 /* Code highlight colors for the chroma classes the preview emits.
-   The two themes follow the page's color scheme, matching the
-   structure of the highlight.js themes in src/highlight.ts. */
+   The two themes follow the page's color scheme. */
 @media (prefers-color-scheme: light) {
 /* Background */ .bg { background-color: #f7f7f7; }
 /* PreWrapper */ .chroma { background-color: #f7f7f7; -webkit-text-size-adjust: none; }
