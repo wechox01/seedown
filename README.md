@@ -11,6 +11,8 @@ Windows, Linux and macOS.
 - Tabbed editing: open many files, each tab keeps its own cursor, undo
   history and scroll position; unsaved tabs are marked with a dot and ask
   before closing.
+- Opens files from the file manager's "Open with" menu, the command line
+  and later launches into the running window.
 - CodeMirror 6 editor with line numbers, line wrapping, Markdown syntax
   highlighting and undo/redo.
 - Live preview: CommonMark rendering with tables, task lists, footnotes,
@@ -82,9 +84,9 @@ go test ./...          # Go tests
 ## Structure
 
 ```
-main.go               app entry: bindings, protocol, close guard
+main.go               app entry: bindings, protocol, file opens, close guard
 e2e.go                e2e build: embeds dist and the automation plugin
-internal/fileio/      file dialogs, encodings, newlines, safe saves
+internal/fileio/      file dialogs, encodings, newlines, safe saves, pending opens
 internal/settings/    persisted user preferences
 internal/images/      seedown-img:// protocol serving preview images
 internal/appstate/    unsaved-tab state for the close guard
@@ -108,6 +110,6 @@ src/                  web frontend (TypeScript + CSS)
   welcome.ts          tour text of a new tab
   style.css           light and dark theme
   mygo.ts             generated typed IPC bindings (mygo generate)
-mygo.config.ts        MyGo app identity and build hooks
+mygo.config.ts        MyGo app identity, file associations and build hooks
 vite.config.ts        Vite dev server and build options
 ```

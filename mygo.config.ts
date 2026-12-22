@@ -12,6 +12,19 @@ export default defineConfig({
   frontendDist: "dist",
   bindings: "src/mygo.ts",
   out: "build",
+  // Files opened from the file manager reach App.OnOpenFile.
+  fileAssociations: [
+    {
+      ext: ["md", "markdown"],
+      name: "Markdown Document",
+      mimeType: "text/markdown",
+    },
+    {
+      ext: ["txt"],
+      name: "Text Document",
+      mimeType: "text/plain",
+    },
+  ],
   // Phones: `mygo dev -platform ios` and `-platform android` run the app on a
   // simulator, an emulator or a device (`mygo devices` lists them, and
   // `mygo doctor` tells what is missing). What devices and stores need:

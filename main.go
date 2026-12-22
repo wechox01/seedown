@@ -11,7 +11,17 @@ import (
 	"seedown/internal/settings"
 )
 
+// mainWindow is the app's single window, focused when another launch hands
+// its command line over.
+var mainWindow *mygo.Window
+
 func main() {
+	// A second launch hands its command line to the running instance, so
+	// files opened from the file manager reach the existing window.
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+
 	// Bind the backend services: `mygo generate` turns their methods into
 	// typed TypeScript functions in src/mygo.ts.
 	preferences, err := settings.New()
@@ -22,6 +32,17 @@ func main() {
 	mygo.Bind(fileio.FileService{})
 	mygo.Bind(preferences)
 	mygo.Bind(state)
+
+	// Command-line launches open these types too; mygo.config.ts declares
+	// them as file associations so the file manager offers Seedown.
+	mygo.App.SetOpenFileExtensions("md", "markdown", "txt")
+	mygo.App.OnOpenFile(fileio.AddPending)
+	mygo.App.OnSecondInstance(func(args []string, workingDir string) {
+		if mainWindow != nil {
+			mainWindow.Restore()
+			mainWindow.Focus()
+		}
+	})
 
 	mygo.App.WhenReady(func() {
 		// The preview loads local images from this scheme.
@@ -41,6 +62,7 @@ func main() {
 			// embedded by `mygo build` otherwise (see mygo.json).
 			URL: "/",
 		})
+		mainWindow = win
 		win.OnClose(func(e *mygo.CloseEvent) {
 			if !state.Unsaved() {
 				return

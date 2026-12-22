@@ -30,6 +30,18 @@ export function newTab(content = ""): Tab {
   });
 }
 
+/** addOpenedFile opens a file read from disk in a new tab. */
+function addOpenedFile(file: OpenedFile): void {
+  addTab({
+    path: file.path,
+    encoding: file.encoding,
+    newline: file.newline,
+    state: createState(file.content),
+    scrollTop: 0,
+    dirty: false,
+  });
+}
+
 /** openFiles asks the user for files and opens each in a tab. */
 export async function openFiles(): Promise<void> {
   let files: OpenedFile[];
@@ -39,15 +51,24 @@ export async function openFiles(): Promise<void> {
     await alertError("Open Failed", String(err));
     return;
   }
-  for (const file of files) {
-    addTab({
-      path: file.path,
-      encoding: file.encoding,
-      newline: file.newline,
-      state: createState(file.content),
-      scrollTop: 0,
-      dirty: false,
-    });
+  for (const file of files) addOpenedFile(file);
+}
+
+/** openPendingFiles opens the files the system asked the app to open. */
+export async function openPendingFiles(): Promise<void> {
+  let paths: string[];
+  try {
+    paths = await FileService.takePending();
+  } catch (err) {
+    await alertError("Open Failed", String(err));
+    return;
+  }
+  for (const path of paths) {
+    try {
+      addOpenedFile(await FileService.read(path));
+    } catch (err) {
+      await alertError("Open Failed", String(err));
+    }
   }
 }
 

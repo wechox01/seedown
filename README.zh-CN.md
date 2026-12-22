@@ -9,6 +9,8 @@
 
 - 多标签编辑:同时打开多个文件,每个标签各自保留光标、撤销历史和滚动
   位置;有未保存更改的标签会显示圆点,关闭前会询问。
+- 支持从文件管理器的“打开方式”、命令行以及再次启动时在已有窗口中打开
+  文件。
 - CodeMirror 6 编辑器:行号、自动换行、Markdown 语法高亮和撤销/重做。
 - 实时预览:CommonMark 渲染,支持表格、任务列表、脚注、KaTeX 数学公式
   (`$…$` 行内,`$$…$$` 块级)、常见语言的 highlight.js 代码着色,以及
@@ -71,9 +73,9 @@ go test ./...          # Go 测试
 ## 结构
 
 ```
-main.go               应用入口:绑定服务、协议、关闭守卫
+main.go               应用入口:绑定服务、协议、文件打开、关闭守卫
 e2e.go                e2e 构建:嵌入 dist 与自动化插件
-internal/fileio/      文件对话框、编码、换行、安全保存
+internal/fileio/      文件对话框、编码、换行、安全保存、待打开文件
 internal/settings/    持久化的用户偏好
 internal/images/      seedown-img:// 协议,为预览提供本地图片
 internal/appstate/    未保存标签状态,供关闭守卫使用
@@ -97,6 +99,6 @@ src/                  Web 前端(TypeScript + CSS)
   welcome.ts          新标签页的引导文案
   style.css           亮色与暗色主题
   mygo.ts             生成的类型化 IPC 绑定(mygo generate)
-mygo.config.ts        MyGo 应用标识与构建钩子
+mygo.config.ts        MyGo 应用标识、文件关联与构建钩子
 vite.config.ts        Vite 开发服务器与构建选项
 ```

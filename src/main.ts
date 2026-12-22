@@ -1,7 +1,7 @@
 // App entry: loads the settings, builds the editor and the shell and
 // wires the keyboard shortcuts and the quit confirmation.
 
-import { AppStateService } from "./mygo";
+import { AppStateService, events } from "./mygo";
 import { activeTab, mode, notify, onChange, setMode, tabs } from "./state";
 import { initEditor } from "./editor";
 import { openSearch } from "./search";
@@ -13,6 +13,7 @@ import {
   closeActiveTab,
   newTab,
   openFiles,
+  openPendingFiles,
   saveActiveTab,
   saveActiveTabAs,
   saveAllDirty,
@@ -40,8 +41,12 @@ initUI();
 initTOC();
 initStatusbar();
 
-// The first launch opens an untitled tab with a Markdown tour.
-newTab(WELCOME);
+// Files the system opens from the file manager, the command line or a
+// second launch arrive through the backend's pending queue.
+events.openFiles.on(() => void openPendingFiles());
+// Open the files the app was started with; otherwise show the tour.
+await openPendingFiles();
+if (tabs.length === 0) newTab(WELCOME);
 
 // The e2e harness reads the active document through this hook.
 window.__seedownDoc = () => activeTab()?.state.doc.toString() ?? "";

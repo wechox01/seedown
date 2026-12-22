@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 
 	"github.com/egoist/mygo"
 )
@@ -20,6 +21,26 @@ const MaxFileSize = 10 << 20 // 10 MB
 
 // ErrTooLarge reports a file beyond MaxFileSize.
 var ErrTooLarge = errors.New("file too large")
+
+// OpenFilesAvailable tells the frontend that files the system asked the app
+// to open are waiting to be taken with FileService.TakePending.
+var OpenFilesAvailable = mygo.NewEvent[struct{}]("open-files")
+
+// pending holds the paths the system asked the app to open until the
+// frontend takes them.
+var pending struct {
+	sync.Mutex
+	paths []string
+}
+
+// AddPending records a path the system asked the app to open and tells the
+// frontend about it.
+func AddPending(path string) {
+	pending.Lock()
+	pending.paths = append(pending.paths, path)
+	pending.Unlock()
+	_ = OpenFilesAvailable.Broadcast(struct{}{})
+}
 
 // filters limit the file dialogs to Markdown and text files, with an
 // escape hatch for every file.
@@ -75,6 +96,24 @@ func (FileService) Open(ctx context.Context) ([]OpenedFile, error) {
 // style.
 func (FileService) Save(opts SaveOptions) error {
 	return WriteFile(opts)
+}
+
+// Read reads the file at path, detecting its encoding and newline style.
+func (FileService) Read(path string) (OpenedFile, error) {
+	return ReadFile(path)
+}
+
+// TakePending returns and clears the paths the system asked the app to
+// open. The frontend reads each with Read.
+func (FileService) TakePending() []string {
+	pending.Lock()
+	defer pending.Unlock()
+	paths := pending.paths
+	pending.paths = nil
+	if paths == nil {
+		return []string{}
+	}
+	return paths
 }
 
 // SaveAs asks where to save with a dialog, writes the file there and

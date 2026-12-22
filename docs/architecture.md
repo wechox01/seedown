@@ -11,7 +11,8 @@ MyGo's typed IPC.
 Each backend capability is a small package in `internal/`, exposing a
 struct that `main.go` registers with `mygo.Bind`:
 
-- `internal/fileio` — `FileService` with `open`, `save` and `saveAs`.
+- `internal/fileio` — `FileService` with `open`, `read`, `save`,
+  `saveAs` and `takePending`.
   The methods block on the native dialogs, read and write files, and
   return or take the encoding and newline of each file. The types
   `Encoding` (`utf-8`, `utf-8-bom`, `gb18030`, `gbk`) and `Newline`
@@ -22,7 +23,10 @@ struct that `main.go` registers with `mygo.Bind`:
   untouched. On Windows, a replace refused because another program holds
   the file open without delete sharing falls back to an in-place write,
   which is not atomic. Reads are size-bounded both by the initial stat
-  and by a limited read.
+  and by a limited read. The package also holds the queue of paths the
+  system asked the app to open (`AddPending`), broadcasts the
+  `open-files` event when one arrives, and drains the queue in
+  `takePending`.
 - `internal/settings` — `SettingsService` with `load`, `save` and
   `path`, storing one JSON file under `os.UserConfigDir()`.
 - `internal/appstate` — `AppStateService`, the one bit of shared state
@@ -42,6 +46,24 @@ and UTF-8 as the fallback with invalid bytes mapped to U+FFFD. Saving to
 GBK fails on characters GBK cannot represent instead of silently
 replacing them.
 
+## Opening files from the system
+
+`mygo.config.ts` declares Markdown and text files in `fileAssociations`,
+so the installed app appears in the file manager's Open With menu.
+`main.go` calls `SetOpenFileExtensions` with the same extensions so
+command-line launches (`mygo dev`, `go run`) recognize them too, and
+`RequestSingleInstanceLock` keeps a single process: a later launch
+forwards its command line to the running instance, `OnSecondInstance`
+focuses the main window, and `OnOpenFile` receives the files.
+
+`OnOpenFile` calls `fileio.AddPending`, which queues the path and
+broadcasts the `open-files` event. The page subscribes to the event and
+calls `openPendingFiles`, which drains the queue with `takePending` and
+reads each path into a tab. At startup it drains once before adding the
+welcome tab, so a launch with a file opens that file instead of the tour.
+The queue is the source of truth: an event emitted before the page is
+ready is harmless because the path stays queued.
+
 ## Frontend modules
 
 `src/` has no UI framework. A hand-written store (`state.ts`) holds the
@@ -55,7 +77,8 @@ they show. The modules are:
   independent with a single view.
 - `tabs.ts` — open, save, save-as and close flows over `FileService`.
   Each tab remembers its encoding and newline; a dirty tab asks before
-  closing.
+  closing. `openPendingFiles` drains files the system asked to open and
+  reads each into a tab.
 - `preview.ts`, `highlight.ts` — the render pipeline (below). The
   preview module is imported on the first preview, so startup loads
   only the editor and shell.
@@ -86,8 +109,10 @@ they show. The modules are:
   inputs did not change, and publishes `onPreviewRendered` for the
   outline.
 
-Keyboard shortcuts are one `keydown` listener on `window` in `main.ts`;
-an open modal takes the keys first.
+`main.ts` subscribes to `events.openFiles` and drains pending files at
+startup, adding the welcome tab only when none opened. Keyboard shortcuts
+are one `keydown` listener on `window` in `main.ts`; an open modal takes
+the keys first.
 
 ## Render pipeline
 

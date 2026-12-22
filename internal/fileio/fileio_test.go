@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -69,6 +70,23 @@ func TestReadFile(t *testing.T) {
 				t.Errorf("Newline = %q, want %q", got.Newline, tt.newline)
 			}
 		})
+	}
+}
+
+func TestPendingFiles(t *testing.T) {
+	svc := FileService{}
+	_ = svc.TakePending() // start empty
+
+	AddPending("/tmp/a.md")
+	AddPending("/tmp/b.txt")
+
+	got := svc.TakePending()
+	want := []string{"/tmp/a.md", "/tmp/b.txt"}
+	if !slices.Equal(got, want) {
+		t.Errorf("TakePending = %q, want %q", got, want)
+	}
+	if again := svc.TakePending(); again == nil || len(again) != 0 {
+		t.Errorf("TakePending after draining = %#v, want an empty non-nil slice", again)
 	}
 }
 
