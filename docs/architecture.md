@@ -29,7 +29,7 @@ struct that `main.go` registers with `mygo.Bind`:
   between the halves: whether unsaved tabs exist, used by the window
   close guard, plus `closeWindow` for the frontend to close for real.
 
-`pnpm run generate` (mygo generate) parses the bound packages and writes
+`go tool mygo generate` parses the bound packages and writes
 `src/mygo.ts` with typed functions and string-union types for the
 enums. The frontend never builds an IPC call by hand; a service change
 starts with editing Go, then regenerating. Union types require the types

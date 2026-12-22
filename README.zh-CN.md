@@ -47,23 +47,25 @@
 依赖:Go、pnpm,以及 Linux 上 MyGo 所需的 GTK4 / WebKitGTK 库。
 
 ```sh
-pnpm install     # 前端依赖
-mygo dev         # 用 Vite 开发服务器运行应用,支持热重载
-pnpm run build   # 构建应用(及 Linux 安装包)到 build/
+pnpm install       # 前端依赖
+go tool mygo dev   # 用 Vite 开发服务器运行应用,支持热重载
 ```
 
-面向其他平台的生产版本可在任意机器上构建:
+一条命令即可在任意机器上构建全部桌面平台,产物输出到 `build/`
+(Linux 额外附带 tar.gz 压缩包、deb、rpm 和 PKGBUILD):
 
 ```sh
-mygo build -platform windows/amd64,darwin/amd64,darwin/arm64
+go tool mygo build -platform windows/amd64,linux/amd64,darwin/amd64,darwin/arm64
 ```
+
+不带 `-platform` 时只构建当前平台。
 
 开发检查:
 
 ```sh
-pnpm run generate   # 修改绑定的 Go 服务后,重新生成类型化的前端绑定
-pnpm run typecheck  # TypeScript 类型检查
-go test ./...       # Go 测试
+go tool mygo generate  # 修改绑定的 Go 服务后,重新生成类型化的前端绑定
+pnpm run typecheck     # TypeScript 类型检查
+go test ./...          # Go 测试
 ```
 
 ## 结构

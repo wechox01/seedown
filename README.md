@@ -57,24 +57,26 @@ Requirements: Go, pnpm, and the GTK4 / WebKitGTK libraries MyGo needs on
 Linux.
 
 ```sh
-pnpm install     # frontend dependencies
-mygo dev         # run the app with the Vite dev server and live reload
-pnpm run build   # build the app (and Linux packages) into build/
+pnpm install       # frontend dependencies
+go tool mygo dev   # run the app with the Vite dev server and live reload
 ```
 
-A production app for other platforms builds from any machine:
+One command builds every desktop platform from any machine into
+`build/` (Linux also gets the tar.gz archive, deb, rpm and PKGBUILD):
 
 ```sh
-mygo build -platform windows/amd64,darwin/amd64,darwin/arm64
+go tool mygo build -platform windows/amd64,linux/amd64,darwin/amd64,darwin/arm64
 ```
+
+Without `-platform`, the build targets the current platform only.
 
 For development checks:
 
 ```sh
-pnpm run generate   # regenerate the typed frontend bindings after
-                    # changing a bound Go service
-pnpm run typecheck  # TypeScript check
-go test ./...       # Go tests
+go tool mygo generate  # regenerate the typed frontend bindings after
+                       # changing a bound Go service
+pnpm run typecheck     # TypeScript check
+go test ./...          # Go tests
 ```
 
 ## Structure
