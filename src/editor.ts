@@ -18,13 +18,14 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import {
+  HighlightStyle,
   bracketMatching,
-  defaultHighlightStyle,
   indentOnInput,
   indentUnit,
   syntaxHighlighting,
 } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { tags } from "@lezer/highlight";
 import { activeTab, mode, notify, type Tab } from "./state";
 import { searchPanelExtension } from "./search";
 
@@ -56,6 +57,49 @@ function onUpdate(update: import("@codemirror/view").ViewUpdate): void {
   for (const fn of activityListeners) fn();
 }
 
+
+// Syntax colors come from CSS variables, so both editor and preview follow
+// the light and dark themes without reconfiguring the state.
+const editorHighlightStyle = HighlightStyle.define([
+  { tag: tags.meta, color: "var(--syntax-muted)" },
+  { tag: tags.comment, color: "var(--syntax-comment)", fontStyle: "italic" },
+  { tag: tags.link, color: "var(--accent)", textDecoration: "underline" },
+  { tag: tags.heading, color: "var(--fg)", fontWeight: "700" },
+  { tag: tags.emphasis, fontStyle: "italic" },
+  { tag: tags.strong, fontWeight: "700" },
+  { tag: tags.strikethrough, textDecoration: "line-through" },
+  { tag: tags.quote, color: "var(--muted)", fontStyle: "italic" },
+  { tag: tags.contentSeparator, color: "var(--syntax-muted)" },
+  { tag: tags.processingInstruction, color: "var(--syntax-muted)" },
+  { tag: tags.keyword, color: "var(--syntax-keyword)" },
+  { tag: tags.operator, color: "var(--syntax-muted)" },
+  { tag: tags.url, color: "var(--accent)" },
+  {
+    tag: [tags.atom, tags.bool, tags.labelName, tags.character],
+    color: "var(--syntax-constant)",
+  },
+  { tag: [tags.literal, tags.inserted], color: "var(--syntax-inserted)" },
+  { tag: tags.string, color: "var(--syntax-string)" },
+  { tag: tags.deleted, color: "var(--syntax-deleted)" },
+  {
+    tag: [tags.regexp, tags.escape, tags.special(tags.string)],
+    color: "var(--syntax-variable)",
+  },
+  { tag: tags.definition(tags.variableName), color: "var(--syntax-function)" },
+  { tag: tags.local(tags.variableName), color: "var(--syntax-variable)" },
+  { tag: [tags.typeName, tags.namespace], color: "var(--syntax-type)" },
+  { tag: tags.className, color: "var(--syntax-type)" },
+  {
+    tag: [tags.special(tags.variableName), tags.macroName],
+    color: "var(--syntax-constant)",
+  },
+  {
+    tag: tags.definition(tags.propertyName),
+    color: "var(--syntax-constant)",
+  },
+  { tag: tags.invalid, color: "var(--syntax-invalid)" },
+]);
+
 const extensions = [
   lineNumbers(),
   highlightActiveLineGutter(),
@@ -67,7 +111,7 @@ const extensions = [
   indentOnInput(),
   indentUnit.of("    "),
   bracketMatching(),
-  syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+  syntaxHighlighting(editorHighlightStyle, { fallback: true }),
   highlightActiveLine(),
   highlightSelectionMatches(),
   searchPanelExtension(),

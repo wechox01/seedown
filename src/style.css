@@ -24,7 +24,20 @@
   --danger: #dc2626;
   --code-bg: #f1f2f5;
   --pre-bg: #f6f8fa;
+  --selection-bg: rgb(29 78 216 / 0.2);
   --shadow: 0 8px 32px rgb(0 0 0 / 0.14);
+  --syntax-math: #c2410c;
+  --syntax-comment: #57606a;
+  --syntax-muted: #57606a;
+  --syntax-keyword: #cf222e;
+  --syntax-constant: #0550ae;
+  --syntax-string: #0a3069;
+  --syntax-function: #6639ba;
+  --syntax-variable: #953800;
+  --syntax-type: #0f766e;
+  --syntax-inserted: #116329;
+  --syntax-deleted: #cf222e;
+  --syntax-invalid: #cf222e;
   --toc-width: 220px;
 }
 
@@ -41,7 +54,20 @@
     --danger: #f87171;
     --code-bg: #23262e;
     --pre-bg: #16181d;
+    --selection-bg: rgb(96 165 250 / 0.28);
     --shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+    --syntax-math: #fb923c;
+    --syntax-comment: #8b949e;
+    --syntax-muted: #8b949e;
+    --syntax-keyword: #ff7b72;
+    --syntax-constant: #79c0ff;
+    --syntax-string: #a5d6ff;
+    --syntax-function: #d2a8ff;
+    --syntax-variable: #ffa657;
+    --syntax-type: #56d4dd;
+    --syntax-inserted: #7ee787;
+    --syntax-deleted: #ffa198;
+    --syntax-invalid: #ff7b72;
   }
 }
 
@@ -78,6 +104,11 @@ body {
   background: var(--bg);
   color: var(--fg);
   overflow: hidden;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: inherit;
 }
 
 #app {
@@ -440,6 +471,16 @@ body {
 #editor-host .cm-editor {
   height: 100%;
   background: var(--bg);
+  color: var(--fg);
+}
+
+#editor-host .cm-content {
+  caret-color: var(--fg);
+}
+
+#editor-host .cm-cursor,
+#editor-host .cm-dropCursor {
+  border-left-color: var(--fg);
 }
 
 #editor-host .cm-editor.cm-focused {
@@ -463,8 +504,39 @@ body {
   background: var(--hover);
 }
 
+#editor-host .cm-activeLineGutter {
+  color: var(--fg);
+}
+
+#editor-host .cm-selectionLayer {
+  z-index: 1 !important;
+  pointer-events: none;
+}
+
 #editor-host .cm-selectionBackground {
-  background: var(--accent-soft) !important;
+  background: var(--selection-bg) !important;
+}
+
+#editor-host .cm-selectionMatch {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+#editor-host .cm-selectionMatch-main {
+  outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+#editor-host .cm-editor.cm-focused .cm-matchingBracket {
+  background: var(--accent-soft);
+  outline: 1px solid var(--accent);
+}
+
+#editor-host .cm-editor.cm-focused .cm-nonmatchingBracket {
+  background: color-mix(in srgb, var(--danger) 24%, transparent);
+  outline: none;
+}
+
+#editor-host .cm-specialChar {
+  color: var(--danger);
 }
 
 #editor-host .cm-panels {
