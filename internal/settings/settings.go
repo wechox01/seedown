@@ -32,6 +32,9 @@ const (
 type Settings struct {
 	// FontFamily is the editor font's family, or "" for the app default.
 	FontFamily string `json:"fontFamily"`
+	// PreviewFontFamily is the preview's prose font family, or "" for the
+	// app default. Code and math keep their own fonts.
+	PreviewFontFamily string `json:"previewFontFamily"`
 	// FontSize is the editor font's size in pixels.
 	FontSize int `json:"fontSize"`
 	// PathFormat formats file paths in the UI.
@@ -56,11 +59,12 @@ func Defaults() Settings {
 		format = PathFormatWindows
 	}
 	return Settings{
-		FontFamily:     "",
-		FontSize:       14,
-		PathFormat:     format,
-		DefaultNewline: fileio.NewlineLF,
-		TocVisible:     false,
+		FontFamily:        "",
+		PreviewFontFamily: "",
+		FontSize:          14,
+		PathFormat:        format,
+		DefaultNewline:    fileio.NewlineLF,
+		TocVisible:        false,
 	}
 }
 

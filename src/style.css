@@ -2,7 +2,7 @@
 
 :root {
   color-scheme: light dark;
-  font-family:
+  --ui-font:
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -11,6 +11,8 @@
     "PingFang SC",
     "Microsoft YaHei",
     sans-serif;
+  --preview-font: var(--ui-font);
+  font-family: var(--ui-font);
   --bg: #f6f7f9;
   --fg: #16181d;
   --muted: #6b7280;
@@ -571,6 +573,7 @@ body {
 .markdown-body {
   max-width: 46rem;
   margin: 0 auto;
+  font-family: var(--preview-font);
   font-size: 16px;
   line-height: 1.8;
   word-wrap: break-word;

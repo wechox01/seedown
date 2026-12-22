@@ -13,9 +13,14 @@ export const FONT_MAX = 32;
 export const DEFAULT_FONT_STACK =
   'ui-monospace, "Cascadia Mono", Consolas, "Noto Sans Mono CJK SC", monospace';
 
+/** The font stack the preview falls back to when no family is set. */
+export const DEFAULT_PREVIEW_FONT_STACK =
+  'system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+
 /** The values Restore Defaults puts back. */
 export const DEFAULT_SETTINGS: Settings = {
   fontFamily: "",
+  previewFontFamily: "",
   fontSize: 14,
   pathFormat: navigator.userAgent.includes("Windows") ? "windows" : "unix",
   defaultNewline: "LF",
@@ -96,9 +101,16 @@ function apply(): void {
   const root = document.documentElement;
   root.style.setProperty(
     "--editor-font",
-    settings.fontFamily
-      ? `"${settings.fontFamily}", ${DEFAULT_FONT_STACK}`
-      : DEFAULT_FONT_STACK,
+    fontStack(settings.fontFamily, DEFAULT_FONT_STACK),
   );
   root.style.setProperty("--editor-font-size", `${settings.fontSize}px`);
+  root.style.setProperty(
+    "--preview-font",
+    fontStack(settings.previewFontFamily, DEFAULT_PREVIEW_FONT_STACK),
+  );
+}
+
+/** fontStack puts the user's family first and keeps the default as fallback. */
+function fontStack(family: string, fallback: string): string {
+  return family ? `"${family}", ${fallback}` : fallback;
 }

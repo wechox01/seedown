@@ -67,16 +67,9 @@ function build(): HTMLElement {
   grid.className = "settings-grid";
 
   // -- Editor --
-  const font = document.createElement("input");
-  font.type = "text";
-  font.className = "settings-font";
-  font.placeholder = "Default";
-  font.setAttribute("list", "system-fonts");
-  font.setAttribute("aria-label", "Font family");
-  font.value = getSettings().fontFamily;
   const families = document.createElement("datalist");
   families.id = "system-fonts";
-  // The list arrives asynchronously; the input stays freely editable, so a
+  // The list arrives asynchronously; the inputs stay freely editable, so a
   // slow or failed lookup never blocks choosing a font.
   void FontService.list()
     .then((names) => {
@@ -89,12 +82,21 @@ function build(): HTMLElement {
       families.replaceChildren(options);
     })
     .catch(() => {});
-  font.addEventListener("change", () => {
-    const family = font.value.trim();
-    font.value = family;
-    updateSettings({ fontFamily: family });
-  });
-  grid.append(row("Font", font, families));
+  const font = fontInput(
+    "Editor font family",
+    getSettings().fontFamily,
+    (fontFamily) => updateSettings({ fontFamily }),
+  );
+  const previewFont = fontInput(
+    "Preview font family",
+    getSettings().previewFontFamily,
+    (previewFontFamily) => updateSettings({ previewFontFamily }),
+  );
+  grid.append(
+    row("Editor font", font),
+    row("Preview font", previewFont),
+    families,
+  );
 
   const size = document.createElement("input");
   size.type = "number";
@@ -160,6 +162,7 @@ function build(): HTMLElement {
   reset.addEventListener("click", () => {
     updateSettings({ ...DEFAULT_SETTINGS });
     font.value = getSettings().fontFamily;
+    previewFont.value = getSettings().previewFontFamily;
     size.value = String(getSettings().fontSize);
     pathFormat
       .querySelector<HTMLInputElement>(`:scope input[value="${getSettings().pathFormat}"]`)
@@ -183,6 +186,27 @@ function build(): HTMLElement {
   card.append(title, grid, footer);
   root.append(card);
   return root;
+}
+
+/** fontInput builds a font-family field fed by the system-fonts datalist. */
+function fontInput(
+  label: string,
+  value: string,
+  onPick: (family: string) => void,
+): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "settings-font";
+  input.placeholder = "Default";
+  input.setAttribute("list", "system-fonts");
+  input.setAttribute("aria-label", label);
+  input.value = value;
+  input.addEventListener("change", () => {
+    const family = input.value.trim();
+    input.value = family;
+    onPick(family);
+  });
+  return input;
 }
 
 /** row lays out one labeled setting. */

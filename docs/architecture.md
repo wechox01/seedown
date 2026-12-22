@@ -158,14 +158,16 @@ support.
 
 `SettingsService` stores one JSON document in
 `os.UserConfigDir()/seedown/settings.json`; the first load writes the
-defaults. Values carried: editor font family and size (clamped in both
-the dialog and the loader), path separator display format, default
-newline for new files, and the outline's visibility. The settings
-dialog fills the font field's datalist from `FontService.List` while
-keeping the field freely editable, so any family the system resolves
-can be entered even if it is missing from the list. The frontend
-applies font settings as CSS variables on the document root, so the
-editor and preview pick them up without rerenders.
+defaults. Values carried: editor and preview font families, editor font
+size (clamped in both the dialog and the loader), path separator display
+format, default newline for new files, and the outline's visibility.
+The settings dialog fills the editor and preview fields' shared datalist
+from `FontService.List` while keeping both fields freely editable, so
+any family the system resolves can be entered even if it is missing from
+the list. The frontend applies font settings as CSS variables on the
+document root, so the editor and preview pick them up without
+rerenders. The preview font changes the prose in `.markdown-body`; code
+keeps `--editor-font` and KaTeX rules keep the formula fonts.
 
 ## Window close guard
 

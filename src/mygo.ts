@@ -36,6 +36,11 @@ export interface SaveOptions {
 export interface Settings {
   /** FontFamily is the editor font's family, or "" for the app default. */
   fontFamily: string;
+  /**
+   * PreviewFontFamily is the preview's prose font family, or "" for the
+   * app default. Code and math keep their own fonts.
+   */
+  previewFontFamily: string;
   /** FontSize is the editor font's size in pixels. */
   fontSize: number;
   /** PathFormat formats file paths in the UI. */

@@ -32,9 +32,11 @@ Windows, Linux and macOS.
   GBK/GB18030 files with CRLF, LF or CR newlines, per file.
 - Find and replace: case, whole-word and regular-expression matching,
   replace one or all, with a match counter.
-- Settings: editor font (picked from installed system fonts or typed
-  freely) and size, path separator display, default newline for new
-  files and the outline's visibility, applied and persisted at once.
+- Settings: editor and preview fonts (picked from installed system
+  fonts or typed freely), editor size, path separator display, default
+  newline for new files and the outline's visibility, applied and
+  persisted at once. Preview code keeps the editor font and math keeps
+  KaTeX's fonts.
 
 ## Keyboard shortcuts
 

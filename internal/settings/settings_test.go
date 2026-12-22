@@ -38,11 +38,12 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	svc := NewIn(dir)
 
 	want := Settings{
-		FontFamily:     "JetBrains Mono",
-		FontSize:       16,
-		PathFormat:     PathFormatWindows,
-		DefaultNewline: fileio.NewlineCRLF,
-		TocVisible:     true,
+		FontFamily:        "JetBrains Mono",
+		PreviewFontFamily: "Noto Serif",
+		FontSize:          16,
+		PathFormat:        PathFormatWindows,
+		DefaultNewline:    fileio.NewlineCRLF,
+		TocVisible:        true,
 	}
 	if err := svc.Save(want); err != nil {
 		t.Fatalf("Save error = %v", err)
@@ -59,7 +60,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestLoadNormalizesUnknownValues(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FileName)
-	stored := `{"fontFamily":"X","fontSize":-3,"pathFormat":"amiga","defaultNewline":"CR"}`
+	stored := `{"fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"pathFormat":"amiga","defaultNewline":"CR"}`
 	if err := os.WriteFile(path, []byte(stored), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +70,7 @@ func TestLoadNormalizesUnknownValues(t *testing.T) {
 		t.Fatalf("Load error = %v", err)
 	}
 	def := Defaults()
-	want := Settings{FontFamily: "X", FontSize: def.FontSize, PathFormat: def.PathFormat, DefaultNewline: def.DefaultNewline}
+	want := Settings{FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, PathFormat: def.PathFormat, DefaultNewline: def.DefaultNewline}
 	if got != want {
 		t.Errorf("Load = %+v, want %+v", got, want)
 	}
