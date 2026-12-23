@@ -227,6 +227,7 @@ function createPanel(view: EditorView): Panel {
 
   const count = document.createElement("span");
   count.className = "search-count";
+  count.setAttribute("aria-live", "polite");
 
   const iconButton = (label: string, title: string): HTMLButtonElement => {
     const btn = document.createElement("button");
@@ -241,8 +242,11 @@ function createPanel(view: EditorView): Panel {
   const prev = iconButton("↑", "Previous match (Shift+Enter)");
   const next = iconButton("↓", "Next match (Enter)");
   const closeBtn = iconButton("×", "Close (Escape)");
+  closeBtn.classList.add("search-close");
   const replaceOne = iconButton("Replace", "Replace next match (Enter in Replace)");
+  replaceOne.classList.add("search-replace-btn");
   const replaceAllBtn = iconButton("All", "Replace all matches");
+  replaceAllBtn.classList.add("search-replace-btn");
 
   prev.addEventListener("click", () => findPrevious(view));
   next.addEventListener("click", () => findNext(view));
@@ -253,22 +257,31 @@ function createPanel(view: EditorView): Panel {
   const dom = document.createElement("div");
   dom.className = "search-panel";
 
-  const findRow = document.createElement("div");
-  findRow.className = "search-row";
-  findRow.append(
-    find,
+  const options = document.createElement("div");
+  options.className = "search-options";
+  options.setAttribute("role", "group");
+  options.setAttribute("aria-label", "Search options");
+  options.append(
     toggle("caseSensitive", "Aa", "Match case"),
     toggle("extended", "\\n", "Extended search (\\t, \\n, …)"),
     toggle("regexp", ".*", "Use regular expression"),
-    count,
-    prev,
-    next,
-    closeBtn,
   );
+
+  const actions = document.createElement("div");
+  actions.className = "search-actions";
+  actions.append(prev, next, closeBtn);
+
+  const findRow = document.createElement("div");
+  findRow.className = "search-row";
+  findRow.append(find, options, count, actions);
+
+  const replaceActions = document.createElement("div");
+  replaceActions.className = "search-actions";
+  replaceActions.append(replaceOne, replaceAllBtn);
 
   const replaceRow = document.createElement("div");
   replaceRow.className = "search-row";
-  replaceRow.append(replace, replaceOne, replaceAllBtn);
+  replaceRow.append(replace, replaceActions);
 
   dom.append(findRow, replaceRow);
 
