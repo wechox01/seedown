@@ -66,6 +66,8 @@ Windows, Linux and macOS.
 | Ctrl+S | Save |
 | Ctrl+Shift+S | Save as |
 | Ctrl+W | Close tab |
+| Ctrl+Tab | Next tab (wraps around) |
+| Ctrl+Shift+Tab | Previous tab (wraps around) |
 | Ctrl+E | Toggle edit / preview |
 | Ctrl+Shift+T | Toggle the outline sidebar |
 | Ctrl+F | Find |

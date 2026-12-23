@@ -12,6 +12,7 @@ import { initStatusbar } from "./statusbar";
 import { loadSettings } from "./settings";
 import {
   closeActiveTab,
+  cycleTab,
   newTab,
   openDroppedFiles,
   openFiles,
@@ -91,6 +92,10 @@ window.addEventListener("keydown", (e) => {
     case "n":
       e.preventDefault();
       newTab();
+      break;
+    case "tab":
+      e.preventDefault();
+      cycleTab(e.shiftKey ? -1 : 1);
       break;
     case "e":
       e.preventDefault();

@@ -10,7 +10,7 @@ import {
   type OpenResult,
   type SaveOptions,
 } from "./mygo";
-import { addTab, activeTab, notify, removeTab, tabs, setMode, type Mode, type Tab } from "./state";
+import { addTab, activeId, activeTab, notify, removeTab, setActive, tabs, setMode, type Mode, type Tab } from "./state";
 import { getSettings } from "./settings";
 import { createState } from "./editor";
 import { alertError, confirmUnsaved } from "./modal";
@@ -50,6 +50,17 @@ export function newTab(content = ""): Tab {
     getSettings().defaultNewline,
     content,
   );
+}
+
+/** cycleTab activates the neighbor tab in the given direction, wrapping
+    around at both ends of the tab bar. */
+export function cycleTab(step: 1 | -1): void {
+  if (tabs.length < 2) return;
+  const i = tabs.findIndex((tab) => tab.id === activeId);
+  if (i < 0) return;
+  const next = tabs[(i + step + tabs.length) % tabs.length];
+  if (!next) return;
+  setActive(next.id);
 }
 
 /** addOpenedFile opens a file read from disk in a new tab. */

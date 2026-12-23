@@ -50,6 +50,8 @@
 | Ctrl+S | 保存 |
 | Ctrl+Shift+S | 另存为 |
 | Ctrl+W | 关闭标签 |
+| Ctrl+Tab | 下一个标签(循环) |
+| Ctrl+Shift+Tab | 上一个标签(循环) |
 | Ctrl+E | 切换编辑 / 预览 |
 | Ctrl+Shift+T | 切换大纲侧边栏 |
 | Ctrl+F | 查找 |
