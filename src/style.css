@@ -404,9 +404,7 @@ body {
   padding: 32px;
   text-align: center;
   color: var(--muted);
-  background:
-    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 34rem),
-    var(--bg);
+  background: var(--bg);
 }
 
 #empty[hidden] {
@@ -423,66 +421,46 @@ body {
 @keyframes landing-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
-}
-
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  margin-bottom: 22px;
-  border-radius: 22px;
-  background: linear-gradient(135deg, #2563eb, #06b6d4);
-  color: #ffffff;
-  box-shadow: 0 14px 34px rgb(37 99 235 / 0.28);
-}
-
-.brand-mark svg {
-  width: 44px;
-  height: 44px;
 }
 
 .landing h1 {
   margin: 0;
-  font-size: 2rem;
+  font-size: 3.4rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   color: var(--fg);
 }
 
 .landing-tagline {
-  margin: 10px 0 0;
-  font-size: 14.5px;
+  margin: 14px 0 0;
+  font-size: 17px;
+  letter-spacing: 0.01em;
 }
 
 .landing-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 26px;
-  padding: 10px 22px;
+  margin-top: 38px;
+  padding: 13px 34px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 550;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 .landing-hint {
-  margin: 14px 0 0;
-  font-size: 12px;
+  margin: 18px 0 0;
+  font-size: 13px;
 }
 
 .landing-hint kbd {
-  padding: 1px 5px;
+  padding: 2px 6px;
   border: 1px solid var(--border);
   border-bottom-width: 2px;
   border-radius: 4px;
   background: var(--card);
   color: var(--muted);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .muted {
