@@ -1,25 +1,73 @@
-// Preview interactions: links open in the browser and in-page anchors
-// such as footnotes scroll inside the rendered document instead of
-// navigating the webview.
+// Preview interactions: links open in the browser, in-page anchors such
+// as footnotes scroll inside the rendered document, images open in the
+// lightbox, and hovering shows the destination, description or footnote.
 
 import { isWebLink, openWebLink } from "./links";
 import { openImage } from "./lightbox";
+import { mode, onChange } from "./state";
+import { hideTooltip, moveTooltip, showTooltip } from "./tooltip";
 
 /** scrollToFragment brings the element named by hash into view. */
 export function scrollToFragment(root: HTMLElement, hash: string): void {
-  if (!hash.startsWith("#") || hash.length < 2) return;
+  fragmentTarget(root, hash)?.scrollIntoView({ block: "center" });
+}
+
+/** fragmentTarget returns the element named by hash inside root. */
+function fragmentTarget(root: HTMLElement, hash: string): HTMLElement | null {
+  if (!hash.startsWith("#") || hash.length < 2) return null;
   let id = hash.slice(1);
   try {
     id = decodeURIComponent(id);
   } catch {
     // Keep the raw fragment when it is not percent-encoded validly.
   }
-  const target = root.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
-  target?.scrollIntoView({ block: "center" });
+  return root.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
 }
 
-/** attachPreviewEvents wires the rendered document's click behavior. */
+/** imageDescription returns the alt text, or the Markdown title fallback. */
+function imageDescription(image: HTMLImageElement): string {
+  return (image.alt || image.dataset.description || "").trim();
+}
+
+/** footnoteText returns a footnote's text without its backlink. */
+function footnoteText(root: HTMLElement, hash: string): string {
+  const target = fragmentTarget(root, hash);
+  if (!target) return "";
+  const copy = target.cloneNode(true) as HTMLElement;
+  for (const backref of copy.querySelectorAll(".footnote-backref")) {
+    backref.remove();
+  }
+  return (copy.textContent ?? "")
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** hoverText returns the tooltip text for an image or anchor in root. */
+function hoverText(root: HTMLElement, hit: Element): string {
+  if (hit instanceof HTMLImageElement) {
+    return imageDescription(hit);
+  }
+  if (!(hit instanceof HTMLAnchorElement)) return "";
+  const href = hit.getAttribute("href") ?? "";
+  if (href.startsWith("#fn:")) return footnoteText(root, href);
+  if (href.startsWith("#fnref:")) return "Back to reference";
+  if (href.startsWith("#")) return href;
+  return hit.href || href;
+}
+
+/** attachPreviewEvents wires the rendered document's interactions. */
 export function attachPreviewEvents(root: HTMLElement): void {
+  hideTooltip();
+  for (const image of root.querySelectorAll<HTMLImageElement>("img[title]")) {
+    const title = image.getAttribute("title") ?? "";
+    if (!image.alt.trim() && title) image.dataset.description = title;
+    image.removeAttribute("title");
+  }
+  for (const anchor of root.querySelectorAll<HTMLAnchorElement>("a[title]")) {
+    anchor.removeAttribute("title");
+  }
+
   root.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
@@ -27,7 +75,7 @@ export function attachPreviewEvents(root: HTMLElement): void {
     const image = target.closest<HTMLImageElement>("img");
     if (image && root.contains(image)) {
       event.preventDefault();
-      openImage(image.currentSrc || image.src, image.alt || image.title);
+      openImage(image.currentSrc || image.src, imageDescription(image));
       return;
     }
 
@@ -44,4 +92,39 @@ export function attachPreviewEvents(root: HTMLElement): void {
     event.preventDefault();
     if (isWebLink(href)) openWebLink(href);
   });
+
+  let hovered: Element | null = null;
+  const updateHover = (event: MouseEvent): void => {
+    const target = event.target instanceof Element ? event.target : null;
+    const hit = target?.closest("img, a[href]") ?? null;
+    if (!hit || !root.contains(hit)) {
+      if (hovered) {
+        hovered = null;
+        hideTooltip();
+      }
+      return;
+    }
+    if (hit !== hovered) {
+      hovered = hit;
+      const value = hoverText(root, hit);
+      if (!value) {
+        hideTooltip();
+        return;
+      }
+      showTooltip(value, event.clientX, event.clientY);
+      return;
+    }
+    moveTooltip(event.clientX, event.clientY);
+  };
+  root.addEventListener("mouseover", updateHover);
+  root.addEventListener("mousemove", updateHover);
+  root.addEventListener("mouseleave", () => {
+    hovered = null;
+    hideTooltip();
+  });
 }
+
+// The tooltip belongs to the preview: take it down when the pane changes.
+onChange(() => {
+  if (mode !== "preview") hideTooltip();
+});

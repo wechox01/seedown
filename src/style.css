@@ -1125,3 +1125,28 @@ body {
     display: none;
   }
 }
+
+/* ---- Hover tooltip ---- */
+
+.hover-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
+  font-family: var(--ui-font);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.hover-tooltip[hidden] {
+  display: none;
+}
