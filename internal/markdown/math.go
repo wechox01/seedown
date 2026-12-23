@@ -18,8 +18,7 @@ var (
 
 // math is the KaTeX extension: $…$ spans and $$…$$ blocks become
 // isolated elements carrying the HTML-escaped math source, with no
-// markdown parsing inside, matching the @mdit/plugin-katex isolation
-// mode of src/preview.ts. The frontend reads the element's textContent
+// Markdown parsing inside. The frontend reads the element's textContent
 // and hands it to katex.render.
 type math struct{}
 
@@ -138,7 +137,7 @@ func (mathBlockParser) CanAcceptIndentedLine() bool { return false }
 
 // mathInlineParser parses $…$ spans on one line. The opening $ must not
 // be followed by whitespace and the closing $ must not be preceded by
-// it, so prices like "$5 and $10" stay text, as in @mdit/plugin-katex.
+// it, so prices like "$5 and $10" stay text.
 type mathInlineParser struct{}
 
 func (mathInlineParser) Trigger() []byte { return []byte{'$'} }

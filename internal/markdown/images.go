@@ -18,8 +18,7 @@ var schemeRe = regexp.MustCompile(`^([a-zA-Z][a-zA-Z0-9+.\-]*):`)
 // isExternal reports whether src points away from the document's
 // directory: query or fragment only, protocol-relative, or carrying a
 // scheme other than file:. A one letter scheme is a Windows drive
-// (C:\pics\a.png), a local path like any other. Ported from
-// src/images.ts.
+// (C:\pics\a.png), a local path like any other.
 func isExternal(src string) bool {
 	if strings.HasPrefix(src, "?") || strings.HasPrefix(src, "#") ||
 		strings.HasPrefix(src, "//") {
@@ -35,6 +34,8 @@ func isExternal(src string) bool {
 // imageURL returns the URL the internal/images handler resolves src
 // from. On Windows the WebView serves custom schemes at
 // http://<scheme>.localhost, mirroring the frontend's win32 branch.
+// The document's path travels in the query so the rewriter stays
+// stateless across concurrent renders.
 func imageURL(docPath, src string) string {
 	query := url.Values{"doc": {docPath}, "src": {src}}.Encode()
 	if runtime.GOOS == "windows" {
@@ -44,11 +45,10 @@ func imageURL(docPath, src string) string {
 }
 
 // imageRewriter rewrites the destination of every local image to the
-// seedown-img scheme, ported from src/images.ts rewriteLocalImages.
-// Remote and data URLs pass through, and dangerous ones are left for
-// the stock image renderer to strip. The document's path comes from
-// the parser context, keeping the transformer stateless and safe for
-// concurrent renders.
+// seedown-img scheme. Remote and data URLs pass through, and dangerous
+// ones are left for the stock image renderer to strip. The document's
+// path comes from the parser context, keeping the transformer stateless
+// and safe for concurrent renders.
 type imageRewriter struct{}
 
 func (imageRewriter) Transform(doc *gast.Document, _ text.Reader, pc parser.Context) {

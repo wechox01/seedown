@@ -20,10 +20,9 @@ const (
 )
 
 // anchors stamps the source line attributes the preview's scroll sync
-// and outline rely on. It mirrors the seedown_source_lines rule of
-// src/preview.ts: every top-level block plus the items of a top-level
-// list carries data-src-line with its first source line, and every
-// heading also carries data-line.
+// and outline rely on: every top-level block plus the items of a
+// top-level list carries data-src-line with its first source line, and
+// every heading also carries data-line.
 //
 // Top-level list items are anchors too: a list renders as one tall
 // element, so the items carry the marks the spans are measured over.
@@ -74,15 +73,9 @@ func attrLine(n gast.Node) int {
 	if !ok {
 		return 0
 	}
-	switch v := value.(type) {
-	case []byte:
-		line, _ := strconv.Atoi(string(v))
-		return line
-	case string:
-		line, _ := strconv.Atoi(v)
-		return line
-	}
-	return 0
+	s, _ := value.(string)
+	line, _ := strconv.Atoi(s)
+	return line
 }
 
 // srcLineAttrHTML renders the node's data-src-line attribute for the
@@ -92,13 +85,8 @@ func srcLineAttrHTML(n gast.Node) string {
 	if !ok {
 		return ""
 	}
-	switch v := value.(type) {
-	case []byte:
-		return " " + srcLineAttr + `="` + string(v) + `"`
-	case string:
-		return " " + srcLineAttr + `="` + v + `"`
-	}
-	return ""
+	s, _ := value.(string)
+	return " " + srcLineAttr + `="` + s + `"`
 }
 
 // blockFirstLine returns the 1-based source line a block starts on, or 0
@@ -224,7 +212,10 @@ func (li lineIndex) lineText(line int) []byte {
 		end = li.starts[line] - 1 // without the newline
 	}
 	text := li.source[start:end]
-	return bytes.TrimSuffix(text, []byte{'\r'})
+	if len(text) > 0 && text[len(text)-1] == '\r' {
+		return text[:len(text)-1]
+	}
+	return text
 }
 
 // firstNonBlank returns the first line at or above from that has

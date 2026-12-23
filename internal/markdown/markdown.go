@@ -1,9 +1,7 @@
 // Package markdown renders Markdown documents into the preview pane's
-// HTML. It is the Go side of the rendering pipeline in src/preview.ts:
-// goldmark with GFM and footnote extensions replaces markdown-it, chroma
-// replaces highlight.js, local images are rewritten to the seedown-img
-// scheme here, and the source line anchors consumed by scroll sync and
-// the outline are stamped during rendering.
+// HTML: goldmark with GFM, footnotes and the math extension, chroma code
+// colors, local images rewritten to the seedown-img scheme, and source
+// line anchors for scroll sync and the outline.
 //
 // Rendering runs through a single package-level goldmark instance. The
 // instance is read-only after construction — every parser, transformer
@@ -63,8 +61,7 @@ var (
 // against it.
 //
 // Raw HTML is omitted and dangerous URLs (javascript:, data: other than
-// image bitmaps, file: links) are neutralized the way the old
-// DOMPurify step was.
+// image bitmaps, file: links) are neutralized.
 func Render(source []byte, docPath string) ([]byte, error) {
 	pc := parser.NewContext()
 	pc.Set(docPathKey, docPath)
