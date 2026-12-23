@@ -147,7 +147,7 @@ function build(): HTMLElement {
     getSettings().defaultNewline,
     (value) => updateSettings({ defaultNewline: value as Newline }),
   );
-  grid.append(row("Newline for new files", newline));
+  grid.append(row("Newline", newline));
 
   // -- Footer --
   const reset = document.createElement("button");
