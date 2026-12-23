@@ -92,27 +92,27 @@ func Decode(data []byte, enc Encoding) (string, error) {
 // mark for EncodingUTF8BOM. It fails when text holds runes enc cannot
 // represent, rather than replacing them silently.
 func Encode(text string, enc Encoding) ([]byte, error) {
-	var data []byte
 	switch enc {
-	case "", EncodingUTF8, EncodingUTF8BOM:
-		data = []byte(text)
+	case "", EncodingUTF8:
+		return []byte(text), nil
+	case EncodingUTF8BOM:
+		out := make([]byte, len(BOM)+len(text))
+		copy(out, BOM)
+		copy(out[len(BOM):], text)
+		return out, nil
 	case EncodingGB18030:
 		encoded, err := simplifiedchinese.GB18030.NewEncoder().String(text)
 		if err != nil {
 			return nil, fmt.Errorf("encode gb18030: %w", err)
 		}
-		data = []byte(encoded)
+		return []byte(encoded), nil
 	case EncodingGBK:
 		encoded, err := simplifiedchinese.GBK.NewEncoder().String(text)
 		if err != nil {
 			return nil, fmt.Errorf("encode gbk: %w", err)
 		}
-		data = []byte(encoded)
+		return []byte(encoded), nil
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnknownEncoding, enc)
 	}
-	if enc == EncodingUTF8BOM {
-		data = append(append([]byte{}, BOM...), data...)
-	}
-	return data, nil
 }

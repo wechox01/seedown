@@ -1,6 +1,9 @@
 package fileio
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestDetectNewline(t *testing.T) {
 	tests := []struct {
@@ -51,4 +54,18 @@ func TestNormalizeNewline(t *testing.T) {
 			}
 		})
 	}
+}
+
+func BenchmarkNormalizeNewline(b *testing.B) {
+	content := strings.Repeat("line of Markdown text\n", 10_000)
+	b.Run("fast path lf to lf", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			NormalizeNewline(content, NewlineLF)
+		}
+	})
+	b.Run("convert lf to crlf", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			NormalizeNewline(content, NewlineCRLF)
+		}
+	})
 }

@@ -29,22 +29,72 @@ func DetectNewline(content string) Newline {
 }
 
 // NormalizeNewline converts every line break in content to the style to,
-// which defaults to NewlineLF when it is not a known style.
+// which defaults to NewlineLF when it is not a known style. Content that
+// already uses only the target style comes back without a copy.
 func NormalizeNewline(content string, to Newline) string {
 	switch to {
 	case NewlineCRLF, NewlineCR:
 	default:
 		to = NewlineLF
 	}
-	// Reduce every style to a bare line feed, then expand to the target.
-	content = strings.ReplaceAll(content, "\r\n", "\n")
-	content = strings.ReplaceAll(content, "\r", "\n")
-	switch to {
-	case NewlineCRLF:
-		return strings.ReplaceAll(content, "\n", "\r\n")
-	case NewlineCR:
-		return strings.ReplaceAll(content, "\n", "\r")
-	default:
+	if alreadyNormalized(content, to) {
 		return content
+	}
+	var b strings.Builder
+	b.Grow(len(content))
+	start := 0
+	for i := 0; i < len(content); i++ {
+		switch content[i] {
+		case '\r':
+			b.WriteString(content[start:i])
+			// A carriage return before a line feed is one break.
+			if i+1 < len(content) && content[i+1] == '\n' {
+				i++
+			}
+			b.WriteString(newlineOf(to))
+			start = i + 1
+		case '\n':
+			b.WriteString(content[start:i])
+			b.WriteString(newlineOf(to))
+			start = i + 1
+		}
+	}
+	b.WriteString(content[start:])
+	return b.String()
+}
+
+// alreadyNormalized reports whether content holds only the line breaks of
+// to, so NormalizeNewline can return it as is.
+func alreadyNormalized(content string, to Newline) bool {
+	switch to {
+	case NewlineLF:
+		return !strings.ContainsRune(content, '\r')
+	case NewlineCR:
+		return !strings.ContainsRune(content, '\n')
+	default: // NewlineCRLF
+		for i := 0; i < len(content); i++ {
+			switch content[i] {
+			case '\r':
+				if i+1 >= len(content) || content[i+1] != '\n' {
+					return false
+				}
+				i++
+			case '\n':
+				return false
+			}
+		}
+		return true
+	}
+}
+
+// newlineOf returns the line break bytes of style.
+func newlineOf(style Newline) string {
+	switch style {
+	case NewlineCRLF:
+		return "\r\n"
+	case NewlineCR:
+		return "\r"
+	default:
+		return "\n"
 	}
 }

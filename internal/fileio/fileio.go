@@ -3,6 +3,7 @@
 package fileio
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -154,15 +155,18 @@ func ReadFile(path string) (OpenedFile, error) {
 		return OpenedFile{}, fmt.Errorf("%w: %s is %d bytes, more than the %d byte limit",
 			ErrTooLarge, path, info.Size(), MaxFileSize)
 	}
-	// Limit the read as well: the file may grow between the stat and the read.
-	data, err := io.ReadAll(io.LimitReader(f, MaxFileSize+1))
-	if err != nil {
+	// Preallocate from the stat size, while the limit still bounds a file
+	// that grows between the stat and the read.
+	var buf bytes.Buffer
+	buf.Grow(int(info.Size()) + 1)
+	if _, err := buf.ReadFrom(io.LimitReader(f, MaxFileSize+1)); err != nil {
 		return OpenedFile{}, fmt.Errorf("read %s: %w", path, err)
 	}
-	if len(data) > MaxFileSize {
+	if buf.Len() > MaxFileSize {
 		return OpenedFile{}, fmt.Errorf("%w: %s grew past the %d byte limit while reading",
 			ErrTooLarge, path, MaxFileSize)
 	}
+	data := buf.Bytes()
 	enc := Detect(data)
 	content, err := Decode(data, enc)
 	if err != nil {
