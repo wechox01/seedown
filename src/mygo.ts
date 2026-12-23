@@ -123,6 +123,15 @@ export const FontService = {
   list: bind<[], string[]>("FontService.List", () => []),
 } as const;
 
+/** LinkService opens web links with the system browser. */
+export const LinkService = {
+  /**
+   * Open opens rawURL in the system browser. Only http, https and mailto links
+   * are accepted, so the frontend cannot ask the system to run other schemes.
+   */
+  open: bind<[string], void>("LinkService.Open", (rawURL: string) => [rawURL]),
+} as const;
+
 /** SettingsService stores settings in a JSON file. */
 export const SettingsService = {
   /**

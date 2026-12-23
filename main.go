@@ -10,6 +10,7 @@ import (
 	"seedown/internal/fileio"
 	"seedown/internal/fonts"
 	"seedown/internal/images"
+	"seedown/internal/links"
 	"seedown/internal/settings"
 )
 
@@ -34,6 +35,7 @@ func main() {
 	mygo.Bind(document.DocumentService{})
 	mygo.Bind(fileio.FileService{})
 	mygo.Bind(fonts.FontService{})
+	mygo.Bind(links.LinkService{})
 	mygo.Bind(preferences)
 	mygo.Bind(state)
 

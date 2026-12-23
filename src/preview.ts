@@ -7,6 +7,7 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { DocumentService } from "./mygo";
+import { attachPreviewEvents } from "./preview-events";
 
 /**
  * renderPreview renders markdown into pane with the Go side, docPath
@@ -24,6 +25,7 @@ export async function renderPreview(
   // The Go renderer omits raw HTML and neutralizes dangerous URLs.
   body.innerHTML = html;
   renderMath(body);
+  attachPreviewEvents(body);
   pane.replaceChildren(body);
 }
 
