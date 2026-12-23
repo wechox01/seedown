@@ -41,7 +41,15 @@ func resolveLocal(baseDir, src string) (string, error) {
 			if decoded, err := url.PathUnescape(opaque); err == nil {
 				opaque = decoded
 			}
-			path = "/" + opaque
+			if hasDrivePrefix(opaque) || strings.HasPrefix(opaque, "/") {
+				// A drive path or root-anchored value keeps it; the
+				// slash lets the drive form strip it below, as
+				// file:C:/a.png names drive C.
+				path = "/" + opaque
+			} else {
+				// file:pics/a.png is relative, like a bare path.
+				path = opaque
+			}
 		case u.Host != "" && len(u.Host) == 2 &&
 			isASCIIAlpha(u.Host[0]) && u.Host[1] == ':':
 			// file://C:/a.png names a Windows drive.
