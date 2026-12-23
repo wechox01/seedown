@@ -53,8 +53,9 @@ Windows, Linux and macOS.
   expressions.
 - Settings: theme (follow the system, light or dark), editor and preview
   fonts (picked from installed system fonts or typed freely), editor size,
-  image width and default newline for new files, applied and persisted at
-  once. Preview code keeps the editor font and math keeps KaTeX's fonts.
+  image width, default open mode and default newline for new files,
+  applied and persisted at once. Preview code keeps the editor font and
+  math keeps KaTeX's fonts.
 
 ## Keyboard shortcuts
 

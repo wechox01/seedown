@@ -72,6 +72,8 @@ export interface Settings {
    * percentage of the preview's text width.
    */
   imageMaxWidth: number;
+  /** DefaultMode is the pane a newly opened tab shows. */
+  defaultMode: string;
   /** DefaultNewline is the newline style new files are written in. */
   defaultNewline: Newline;
 }

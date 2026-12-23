@@ -30,6 +30,13 @@ const (
 	ThemeDark Theme = "dark"
 )
 
+const (
+	// ModeEdit opens documents in the editor pane.
+	ModeEdit = "edit"
+	// ModePreview opens documents in the preview pane.
+	ModePreview = "preview"
+)
+
 // Settings are the user's preferences.
 type Settings struct {
 	// Theme is the color theme: follow the system or force light or dark.
@@ -44,6 +51,8 @@ type Settings struct {
 	// ImageMaxWidth is the widest preview images render, as a
 	// percentage of the preview's text width.
 	ImageMaxWidth int `json:"imageMaxWidth"`
+	// DefaultMode is the pane a newly opened tab shows.
+	DefaultMode string `json:"defaultMode"`
 	// DefaultNewline is the newline style new files are written in.
 	DefaultNewline fileio.Newline `json:"defaultNewline"`
 }
@@ -65,6 +74,7 @@ func Defaults() Settings {
 		PreviewFontFamily: "",
 		FontSize:          14,
 		ImageMaxWidth:     50,
+		DefaultMode:       ModeEdit,
 		DefaultNewline:    fileio.NewlineLF,
 	}
 }
@@ -191,6 +201,11 @@ func normalize(st Settings) Settings {
 	case fileio.NewlineCRLF, fileio.NewlineLF:
 	default:
 		st.DefaultNewline = def.DefaultNewline
+	}
+	switch st.DefaultMode {
+	case ModeEdit, ModePreview:
+	default:
+		st.DefaultMode = def.DefaultMode
 	}
 	return st
 }

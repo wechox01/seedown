@@ -162,6 +162,17 @@ function build(): HTMLElement {
   percent.setAttribute("aria-hidden", "true");
   grid.append(row("Image width", imageWidth, percent));
 
+  const openMode = radioGroup(
+    "default-mode",
+    [
+      ["edit", "Edit"],
+      ["preview", "Preview"],
+    ],
+    getSettings().defaultMode,
+    (value) => updateSettings({ defaultMode: value }),
+  );
+  grid.append(row("Open mode", openMode));
+
   const newline = radioGroup(
     "default-newline",
     [
@@ -185,6 +196,7 @@ function build(): HTMLElement {
     size.value = String(getSettings().fontSize);
     imageWidth.value = String(getSettings().imageMaxWidth);
     selectRadio(theme, getSettings().theme);
+    selectRadio(openMode, getSettings().defaultMode);
     selectRadio(newline, getSettings().defaultNewline);
   });
 

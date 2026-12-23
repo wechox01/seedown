@@ -43,6 +43,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		PreviewFontFamily: "Noto Serif",
 		FontSize:          16,
 		ImageMaxWidth:     75,
+		DefaultMode:       ModePreview,
 		DefaultNewline:    fileio.NewlineCRLF,
 	}
 	if err := svc.Save(want); err != nil {
@@ -60,7 +61,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestLoadNormalizesUnknownValues(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FileName)
-	stored := `{"theme":"sepia","fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"imageMaxWidth":-3,"defaultNewline":"CR"}`
+	stored := `{"theme":"sepia","fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"imageMaxWidth":-3,"defaultMode":"both","defaultNewline":"CR"}`
 	if err := os.WriteFile(path, []byte(stored), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +71,7 @@ func TestLoadNormalizesUnknownValues(t *testing.T) {
 		t.Fatalf("Load error = %v", err)
 	}
 	def := Defaults()
-	want := Settings{Theme: def.Theme, FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, ImageMaxWidth: def.ImageMaxWidth, DefaultNewline: def.DefaultNewline}
+	want := Settings{Theme: def.Theme, FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, ImageMaxWidth: def.ImageMaxWidth, DefaultMode: def.DefaultMode, DefaultNewline: def.DefaultNewline}
 	if got != want {
 		t.Errorf("Load = %+v, want %+v", got, want)
 	}

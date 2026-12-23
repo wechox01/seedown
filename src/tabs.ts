@@ -9,7 +9,7 @@ import {
   type OpenedFile,
   type SaveOptions,
 } from "./mygo";
-import { addTab, activeTab, notify, removeTab, tabs, type Tab } from "./state";
+import { addTab, activeTab, notify, removeTab, tabs, setMode, type Mode, type Tab } from "./state";
 import { getSettings } from "./settings";
 import { createState } from "./editor";
 import { alertError, confirmUnsaved } from "./modal";
@@ -21,14 +21,15 @@ export function tabTitle(tab: Tab): string {
   return tab.path.slice(cut + 1) || tab.path;
 }
 
-/** addDocumentTab opens an untitled or loaded document in a new tab. */
+/** addDocumentTab opens an untitled or loaded document in a new tab,
+    shown in the configured default mode. */
 function addDocumentTab(
   path: string,
   encoding: Encoding,
   newline: Newline,
   content: string,
 ): Tab {
-  return addTab({
+  const tab = addTab({
     path,
     encoding,
     newline,
@@ -36,6 +37,8 @@ function addDocumentTab(
     scrollTop: 0,
     dirty: false,
   });
+  setMode(getSettings().defaultMode as Mode);
+  return tab;
 }
 
 /** newTab opens an untitled tab holding content. */

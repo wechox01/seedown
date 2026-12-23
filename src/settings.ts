@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   previewFontFamily: "",
   fontSize: 14,
   imageMaxWidth: 50,
+  defaultMode: "edit",
   defaultNewline: "LF",
 };
 
