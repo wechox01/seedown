@@ -2,6 +2,7 @@
 // shows. It re-renders on every app state change, skipping the work that
 // did not change.
 
+import type { Text } from "@codemirror/state";
 import {
   activeId,
   activeTab,
@@ -43,8 +44,10 @@ let tabbarKey = "";
 /** previewModule is loaded on first preview, keeping it off the startup path. */
 let previewModule: Promise<typeof import("./preview")> | undefined;
 let previewSeq = 0;
+// previewRendered keys on the immutable Text object: the document only
+// changes identity when its content changes, so no source copy is kept.
 let previewRendered:
-  | { id: number; path: string; source: string }
+  | { id: number; path: string; doc: Text }
   | undefined;
 
 type PreviewListener = (tabId: number) => void;
@@ -175,13 +178,13 @@ function renderModeSwitch(): void {
 
 /** requestPreview renders the active preview when its inputs changed. */
 function requestPreview(tab: Tab): void {
-  const source = tab.state.doc.toString();
+  const doc = tab.state.doc;
   const path = tab.path;
   if (
     previewRendered &&
     previewRendered.id === tab.id &&
     previewRendered.path === path &&
-    previewRendered.source === source
+    previewRendered.doc === doc
   ) {
     previewSeq++; // cancel an obsolete render still waiting on the module
     applyPreviewSync();
@@ -189,6 +192,7 @@ function requestPreview(tab: Tab): void {
   }
 
   const seq = ++previewSeq;
+  const source = doc.toString();
   const loading = (previewModule ??= import("./preview"));
   void (async () => {
     let render: typeof import("./preview").renderPreview;
@@ -213,7 +217,7 @@ function requestPreview(tab: Tab): void {
       return;
     }
     if (seq !== previewSeq) return;
-    previewRendered = { id: tab.id, path, source };
+    previewRendered = { id: tab.id, path, doc };
     for (const fn of previewListeners) fn(tab.id);
     // A fresh preview shows the tab's remembered position, the same
     // spot the editor would restore.

@@ -63,11 +63,15 @@ export async function openPendingFiles(): Promise<void> {
     await alertError("Open Failed", String(err));
     return;
   }
-  for (const path of paths) {
-    try {
-      addOpenedFile(await FileService.read(path));
-    } catch (err) {
-      await alertError("Open Failed", String(err));
+  const results = await Promise.allSettled(
+    paths.map((path) => FileService.read(path)),
+  );
+  for (let i = 0; i < results.length; i++) {
+    const result = results[i]!;
+    if (result.status === "fulfilled") {
+      addOpenedFile(result.value);
+    } else {
+      await alertError("Open Failed", String(result.reason));
     }
   }
 }

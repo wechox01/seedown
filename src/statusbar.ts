@@ -4,6 +4,7 @@
 
 import { activeTab, mode, onChange } from "./state";
 import { analyzeDocument } from "./analysis";
+import type { Text } from "@codemirror/state";
 import type { Encoding } from "./mygo";
 
 const ENCODING_LABEL: Record<Encoding, string> = {
@@ -24,6 +25,9 @@ let wordsLabel: HTMLElement;
 let shownTabId = 0;
 let shownMode = mode;
 let refresh = 0;
+// analyzedDoc is the document the stats on display belong to; while it
+// matches the active doc, no further refresh is needed.
+let analyzedDoc: Text | undefined;
 
 /** initStatusbar wires the bar to the app state. */
 export function initStatusbar(): void {
@@ -49,6 +53,7 @@ function scheduleSync(): void {
     refreshNow();
     return;
   }
+  if (tab.state.doc === analyzedDoc) return;
   window.clearTimeout(refresh);
   refresh = window.setTimeout(refreshNow, 250);
 }
@@ -58,6 +63,7 @@ function refreshNow(): void {
   bar.hidden = !tab;
   if (!tab) {
     shownTabId = 0;
+    analyzedDoc = undefined;
     return;
   }
   shownTabId = tab.id;
@@ -68,12 +74,16 @@ function refreshNow(): void {
   newlineLabel.textContent = tab.newline;
   encodingLabel.textContent = ENCODING_LABEL[tab.encoding];
   const doc = tab.state.doc;
+  if (doc === analyzedDoc) return; // the stats on display are already current
+  analyzedDoc = doc;
   void analyzeDocument(doc).then(
     (analysis) => {
       if (activeTab()?.state.doc !== doc) return;
       charsLabel.textContent = `${analysis.chars} chars`;
       wordsLabel.textContent = `${analysis.words} words`;
     },
-    () => {},
+    () => {
+      if (analyzedDoc === doc) analyzedDoc = undefined; // allow a retry
+    },
   );
 }

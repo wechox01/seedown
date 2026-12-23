@@ -35,19 +35,20 @@ export function initTOC(): void {
   document.getElementById("toc-toggle")?.addEventListener("click", toggleTOC);
   onChange(() => scheduleSync());
   onEditorActivity(() => {
-    if (mode === "edit") highlight(cursorLine());
+    if (!visible || mode !== "edit") return;
+    highlight(cursorLine());
   });
   previewPane.addEventListener("scroll", () => {
-    if (mode !== "preview" || scrollFrame) return;
+    if (!visible || mode !== "preview" || scrollFrame) return;
     scrollFrame = requestAnimationFrame(() => {
       scrollFrame = 0;
-      if (mode === "preview") highlight(previewLine());
+      if (visible && mode === "preview") highlight(previewLine());
     });
   });
   onPreviewRendered((tabId) => {
     previewRenderedId = tabId;
     previewMarksDirty = true;
-    if (mode === "preview") highlight(previewLine());
+    if (visible && mode === "preview") highlight(previewLine());
   });
   applyVisibility(visible);
   scheduleSync(true);

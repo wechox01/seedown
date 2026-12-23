@@ -159,19 +159,42 @@ function createPanel(view: EditorView): Panel {
     for (const btn of [next, prev, replaceOne, replaceAllBtn]) btn.disabled = !valid;
   }
 
-  function updateCount(): void {
+  // matchStarts caches where each match begins, capped at MAX_MATCHES,
+  // so selection moves only binary-search it instead of rescanning.
+  let matchStarts: number[] = [];
+
+  /** scanMatches recomputes the cached offsets for the current doc. */
+  function scanMatches(): void {
+    matchStarts = [];
+    if (!lastQuery.search || !lastQuery.valid) return;
+    const cursor = lastQuery.getCursor(view.state);
+    for (let step = cursor.next(); !step.done; step = cursor.next()) {
+      matchStarts.push(step.value.from);
+      if (matchStarts.length >= MAX_MATCHES) break;
+    }
+  }
+
+  function updateCount(rescan: boolean): void {
     if (!lastQuery.search || !lastQuery.valid) {
+      matchStarts = [];
       count.textContent = "";
       return;
     }
+    if (rescan) scanMatches();
     const head = view.state.selection.main.head;
-    let total = 0;
     let before = 0;
-    const cursor = lastQuery.getCursor(view.state);
-    for (let step = cursor.next(); !step.done; step = cursor.next()) {
-      if (step.value.from < head) before++;
-      if (++total >= MAX_MATCHES) break;
+    let lo = 0;
+    let hi = matchStarts.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (matchStarts[mid]! < head) {
+        before = mid + 1;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
     }
+    const total = matchStarts.length;
     count.textContent =
       total >= MAX_MATCHES ? "9999+" : `${Math.min(before + 1, total)}/${total}`;
   }
@@ -181,7 +204,7 @@ function createPanel(view: EditorView): Panel {
     top: true,
     mount() {
       syncButtons();
-      updateCount();
+      updateCount(true);
       find.focus();
       find.select();
     },
@@ -190,9 +213,9 @@ function createPanel(view: EditorView): Panel {
       if (!query.eq(lastQuery)) {
         lastQuery = query;
         syncButtons();
-        updateCount();
+        updateCount(true);
       } else if (update.docChanged || update.selectionSet) {
-        updateCount();
+        updateCount(update.docChanged);
       }
     },
   };
