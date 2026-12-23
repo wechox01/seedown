@@ -27,12 +27,13 @@ struct that `main.go` registers with `mygo.Bind`:
   system asked the app to open (`AddPending`), broadcasts the
   `open-files` event when one arrives, and drains the queue in
   `takePending`.
-- `internal/document` — `DocumentService` with `analyze`, returning the
-  outline headings and the character and word counts of a document in
-  one call. Headings are parsed line by line (ATX and setext, skipping
-  fenced and indented code) and their levels mapped to dense 1-based
-  indent depths. Characters are code points without newlines; words are
-  CJK characters plus runs of ASCII letters and digits.
+- `internal/document` — `DocumentService` with `analyze`, making the
+  outline headings and the character and word counts of a document in one
+  call, and `render` and `imageURL` wrapping `internal/markdown`.
+  Headings are parsed line by line (ATX and setext, skipping fenced and
+  indented code) and their levels mapped to dense 1-based indent depths.
+  Characters are code points without newlines; words are CJK characters
+  plus runs of ASCII letters and digits.
 - `internal/settings` — `SettingsService` with `load`, `save` and
   `path`, storing one JSON file under `os.UserConfigDir()`.
 - `internal/fonts` — `FontService` with `list`, returning the installed
