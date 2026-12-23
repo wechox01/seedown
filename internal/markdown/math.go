@@ -33,11 +33,15 @@ func (math) Extend(m goldmark.Markdown) {
 
 // mathBlock is a $$…$$ block. Its lines hold the math source segments;
 // singleLine marks a block that opened and closed on one line, whose
-// content line is the anchor line itself.
+// content line is the anchor line itself. openStandalone and
+// closeStandalone record whether each delimiter occupies a line of its
+// own, which the line anchors use to find the block's source span.
 type mathBlock struct {
 	gast.BaseBlock
-	singleLine bool
-	value      []byte
+	singleLine      bool
+	openStandalone  bool
+	closeStandalone bool
+	value           []byte
 }
 
 func newMathBlock() *mathBlock {
@@ -70,9 +74,10 @@ func (n *mathInline) Dump(source []byte, level int) {
 	gast.DumpHelper(n, source, level, nil, nil)
 }
 
-// mathBlockParser parses $$…$$ blocks, fenced style: the opening $$
-// stands alone on its line or closes the block on the same line, and
-// the closing $$ stands alone on its own line.
+// mathBlockParser parses $$…$$ blocks. A block may close on the same
+// line it opened; otherwise the opening $$ may be alone on its line or
+// share it with the formula, and the closing $$ may be alone on its
+// line or end a formula line.
 type mathBlockParser struct{}
 
 func (mathBlockParser) Trigger() []byte { return []byte{'$'} }
@@ -84,14 +89,18 @@ func (mathBlockParser) Open(_ gast.Node, reader text.Reader, pc parser.Context) 
 		return nil, parser.NoChildren
 	}
 	rest := bytes.TrimRight(line[pos+2:], " \t\r\n")
+	start := segment.Start - segment.Padding + pos + 2
 	node := newMathBlock()
 	if bytes.HasSuffix(rest, []byte("$$")) {
 		// One line holds the whole block: $$ x $$.
-		start := segment.Start - segment.Padding + pos + 2
 		node.Lines().Append(text.NewSegment(start, start+len(rest)-2))
 		node.singleLine = true
-	} else if len(bytes.TrimSpace(rest)) != 0 {
-		return nil, parser.NoChildren // $$ must stand alone to open
+	} else if len(bytes.TrimSpace(rest)) == 0 {
+		node.openStandalone = true
+	} else {
+		// The opening delimiter shares its line with the formula; keep
+		// the rest of the line, including its newline.
+		node.Lines().Append(text.NewSegment(start, segment.Stop))
 	}
 	// The block stays isolated: its lines are raw math, never parsed
 	// as markdown.
@@ -105,7 +114,16 @@ func (mathBlockParser) Continue(node gast.Node, reader text.Reader, _ parser.Con
 		return parser.Close
 	}
 	line, segment := reader.PeekLine()
-	if bytes.Equal(bytes.TrimSpace(line), []byte("$$")) {
+	trimmed := bytes.TrimRight(line, " \t\r\n")
+	if bytes.HasSuffix(trimmed, []byte("$$")) {
+		bodyLen := len(trimmed) - 2
+		if len(bytes.TrimSpace(trimmed[:bodyLen])) == 0 {
+			n.closeStandalone = true
+		} else if bodyLen > segment.Padding {
+			// Content before the closing delimiter belongs to the formula.
+			stop := segment.Start + bodyLen - segment.Padding
+			n.Lines().Append(text.NewSegment(segment.Start, stop))
+		}
 		reader.AdvanceToEOL()
 		return parser.Close
 	}

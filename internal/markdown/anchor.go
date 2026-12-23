@@ -108,7 +108,7 @@ func blockFirstLine(n gast.Node, li lineIndex) int {
 	if math, ok := n.(*mathBlock); ok {
 		if lines := math.Lines(); lines.Len() > 0 {
 			line := li.lineOf(lines.At(0).Start)
-			if !math.singleLine {
+			if math.openStandalone {
 				line--
 			}
 			return line
@@ -156,7 +156,7 @@ func closesWithFence(n gast.Node) bool {
 		return true
 	}
 	math, ok := n.(*mathBlock)
-	return ok && !math.singleLine
+	return ok && math.closeStandalone
 }
 
 // sharedLineIndex returns a line index of the source being parsed,

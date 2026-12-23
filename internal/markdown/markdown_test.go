@@ -103,6 +103,30 @@ func TestRenderSourceLineAnchors(t *testing.T) {
 			},
 		},
 		{
+			name: "math block with delimiters sharing formula lines anchors on both",
+			doc:  "intro\n\n$$a+\nb$$\n\nafter\n",
+			want: []string{
+				`<div class="math-block" data-src-line="3">a+` + "\n" + `b</div>`,
+				`<p data-src-line="6">after</p>`,
+			},
+		},
+		{
+			name: "math block with only closing delimiter sharing a line",
+			doc:  "$$\na+\nb$$\n\nafter\n",
+			want: []string{
+				`<div class="math-block" data-src-line="1">a+` + "\n" + `b</div>`,
+				`<p data-src-line="5">after</p>`,
+			},
+		},
+		{
+			name: "math block with only opening delimiter sharing a line",
+			doc:  "$$a+\nb\n$$\n\nafter\n",
+			want: []string{
+				`<div class="math-block" data-src-line="1">a+` + "\n" + `b` + "\n" + `</div>`,
+				`<p data-src-line="5">after</p>`,
+			},
+		},
+		{
 			name: "setext heading anchors on its text line",
 			doc:  "Title\n=====\n",
 			want: []string{`<h1 data-src-line="1" data-line="1">Title</h1>`},
@@ -217,6 +241,26 @@ func TestRenderMath(t *testing.T) {
 			doc:  "$$ a+b $$\n",
 			want: `<div class="math-block" data-src-line="1"> a+b </div>`,
 		},
+		{
+			name: "multi-line block with content on delimiter lines",
+			doc:  "$$a+\nb$$\n",
+			want: "<div class=\"math-block\" data-src-line=\"1\">a+\nb</div>",
+		},
+		{
+			name: "multi-line block with closing delimiter alone",
+			doc:  "$$a+\nb\n$$   \n",
+			want: "<div class=\"math-block\" data-src-line=\"1\">a+\nb\n</div>",
+		},
+		{
+			name: "multi-line block with opening delimiter alone",
+			doc:  "$$\na+\nb$$  \n",
+			want: "<div class=\"math-block\" data-src-line=\"1\">a+\nb</div>",
+		},
+		{
+			name: "multi-line block escapes content before closing delimiter",
+			doc:  "$$a+\n<b>&&x</b>$$\n",
+			want: "<div class=\"math-block\" data-src-line=\"1\">a+\n&lt;b&gt;&amp;&amp;x&lt;/b&gt;</div>",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -238,6 +282,16 @@ func TestRenderMathIsolation(t *testing.T) {
 			name:   "no markdown inside block math",
 			doc:    "$$\n**bold** and [link](https://x.com)\n$$\n",
 			absent: "<strong>",
+		},
+		{
+			name:   "no markdown inside block math with shared delimiter lines",
+			doc:    "$$**bold**\n[link](https://x.com)$$\n",
+			absent: "<strong>",
+		},
+		{
+			name:   "shared delimiter lines leave no raw markers",
+			doc:    "$$a+\nb$$\n",
+			absent: "$$",
 		},
 		{
 			name:   "prices stay text",
