@@ -3,6 +3,7 @@
 // navigating the webview.
 
 import { isWebLink, openWebLink } from "./links";
+import { openImage } from "./lightbox";
 
 /** scrollToFragment brings the element named by hash into view. */
 export function scrollToFragment(root: HTMLElement, hash: string): void {
@@ -22,6 +23,13 @@ export function attachPreviewEvents(root: HTMLElement): void {
   root.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+
+    const image = target.closest<HTMLImageElement>("img");
+    if (image && root.contains(image)) {
+      event.preventDefault();
+      openImage(image.currentSrc || image.src, image.alt || image.title);
+      return;
+    }
 
     const anchor = target.closest<HTMLAnchorElement>("a[href]");
     if (!anchor || !root.contains(anchor)) return;
