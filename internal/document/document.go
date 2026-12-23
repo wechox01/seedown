@@ -3,8 +3,6 @@
 package document
 
 import (
-	"regexp"
-	"sort"
 	"strings"
 
 	"seedown/internal/markdown"
@@ -57,33 +55,36 @@ func (DocumentService) Render(content, docPath string) (string, error) {
 	return string(html), nil
 }
 
-var (
-	atxRe         = regexp.MustCompile(`^ {0,3}(#{1,6})(.*)$`)
-	setextRe      = regexp.MustCompile(`^ {0,3}(=+|-+)[ \t]*$`)
-	fenceRe       = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})")
-	indentedRe    = regexp.MustCompile(`^(?: {4}|\t)`)
-	closingHashRe = regexp.MustCompile(`[ \t]+#+[ \t]*$`)
-)
-
 // parseHeadings returns the headings of a Markdown document in document
 // order. Fenced and indented code is skipped, ATX headings need a space
 // after the hashes and a setext underline marks the paragraph above it.
+//
+// Lines are walked by byte offset — \r\n, \n and \r all terminate a
+// line — so the document is never copied or split into lines.
 func parseHeadings(content string) []Heading {
-	content = strings.ReplaceAll(content, "\r\n", "\n")
-	content = strings.ReplaceAll(content, "\r", "\n")
-	lines := strings.Split(content, "\n")
 	headings := make([]Heading, 0)
-	fence := "" // the open fence's marker, "" when outside code
-	para := 0   // first line of the current paragraph run, 0 when none
-	for i, line := range lines {
-		marker := ""
-		if m := fenceRe.FindStringSubmatch(line); m != nil {
-			marker = m[1]
+	fence := ""    // the open fence's marker, "" when outside code
+	para := 0      // first line of the current paragraph run, 0 when none
+	paraStart := 0 // byte offset of the paragraph's first line
+	for start, line, next := 0, 1, 0; start < len(content); start, line = next, line+1 {
+		end := start
+		for end < len(content) && content[end] != '\n' && content[end] != '\r' {
+			end++
 		}
+		next = end
+		if next < len(content) { // skip the \r\n, \n or \r terminator
+			next++
+			if content[end] == '\r' && next < len(content) && content[next] == '\n' {
+				next++
+			}
+		}
+		text := content[start:end]
+
+		marker, markerEnd := fenceMarker(text)
 		if fence != "" {
 			// A closing fence repeats the marker, at least as long, alone.
 			if marker != "" && strings.HasPrefix(marker, fence) &&
-				strings.TrimSpace(line[len(marker):]) == "" {
+				strings.TrimSpace(text[markerEnd:]) == "" {
 				fence = ""
 			}
 			para = 0
@@ -94,75 +95,175 @@ func parseHeadings(content string) []Heading {
 			para = 0
 			continue
 		}
-		if m := setextRe.FindStringSubmatch(line); m != nil && para != 0 {
-			level := 2
-			if m[1][0] == '=' {
-				level = 1
-			}
-			parts := make([]string, 0, i-para+1)
-			for _, part := range lines[para-1 : i] {
-				parts = append(parts, strings.TrimSpace(part))
-			}
+		if level := setextLevel(text); level != 0 && para != 0 {
 			headings = append(headings, Heading{
 				Line:  para,
 				Level: level,
-				Text:  strings.Join(parts, " "),
+				Text:  paragraphText(content, paraStart, start),
 			})
 			para = 0
 			continue
 		}
-		if m := atxRe.FindStringSubmatch(line); m != nil {
-			rest := m[2]
-			if rest == "" || rest[0] == ' ' || rest[0] == '\t' {
-				if text := headingText(rest); text != "" {
-					headings = append(headings, Heading{
-						Line:  i + 1,
-						Level: len(m[1]),
-						Text:  text,
-					})
-				}
-				para = 0
-				continue
+		if level, rest := atxHeading(text); level != 0 {
+			if text := headingText(rest); text != "" {
+				headings = append(headings, Heading{
+					Line:  line,
+					Level: level,
+					Text:  text,
+				})
 			}
-		}
-		if strings.TrimSpace(line) == "" {
 			para = 0
 			continue
 		}
-		if para == 0 && indentedRe.MatchString(line) {
-			continue // an indented code block
-		}
-		if para == 0 {
-			para = i + 1
+		switch {
+		case strings.TrimSpace(text) == "":
+			para = 0
+		case para == 0 && indentedCode(text):
+			// an indented code block
+		case para == 0:
+			para, paraStart = line, start
 		}
 	}
 	return headings
 }
 
+// fenceMarker returns the code fence marker opening the line and the
+// offset just past it, "" when the line opens no fence: up to three
+// leading spaces followed by three or more backticks or tildes.
+func fenceMarker(line string) (marker string, after int) {
+	i := 0
+	for i < len(line) && i < 3 && line[i] == ' ' {
+		i++
+	}
+	if i >= len(line) {
+		return "", 0
+	}
+	c := line[i]
+	if c != '`' && c != '~' {
+		return "", 0
+	}
+	n := i
+	for n < len(line) && line[n] == c {
+		n++
+	}
+	if n-i < 3 {
+		return "", 0
+	}
+	return line[i:n], n
+}
+
+// setextLevel returns the heading level of a setext underline, 0 when
+// the line is not one: up to three leading spaces followed by a run of
+// = (level 1) or - (level 2) and nothing but blanks.
+func setextLevel(line string) int {
+	i := 0
+	for i < len(line) && i < 3 && line[i] == ' ' {
+		i++
+	}
+	if i >= len(line) {
+		return 0
+	}
+	c := line[i]
+	if c != '=' && c != '-' {
+		return 0
+	}
+	j := i + 1
+	for j < len(line) && line[j] == c {
+		j++
+	}
+	for ; j < len(line); j++ {
+		if line[j] != ' ' && line[j] != '\t' {
+			return 0
+		}
+	}
+	if c == '=' {
+		return 1
+	}
+	return 2
+}
+
+// atxHeading returns the level and the text remainder of an ATX heading
+// line, 0 when the line is not one: up to three leading spaces followed
+// by one to six hashes and a space, a tab, or the end of the line.
+func atxHeading(line string) (level int, rest string) {
+	i := 0
+	for i < len(line) && i < 3 && line[i] == ' ' {
+		i++
+	}
+	if i >= len(line) || line[i] != '#' {
+		return 0, ""
+	}
+	j := i
+	for j < len(line) && line[j] == '#' && j-i < 6 {
+		j++
+	}
+	if j < len(line) && line[j] != ' ' && line[j] != '\t' {
+		return 0, ""
+	}
+	return j - i, line[j:]
+}
+
 // headingText strips the closing hash sequence from an ATX heading.
 func headingText(rest string) string {
 	text := strings.TrimSpace(rest)
-	text = closingHashRe.ReplaceAllString(text, "")
+	end := len(text)
+	for end > 0 && text[end-1] == '#' {
+		end--
+	}
+	if end > 0 && end < len(text) && (text[end-1] == ' ' || text[end-1] == '\t') {
+		text = text[:end]
+	}
 	return strings.TrimSpace(text)
+}
+
+// indentedCode reports whether the line starts an indented code block.
+func indentedCode(line string) bool {
+	return strings.HasPrefix(line, "    ") || strings.HasPrefix(line, "\t")
+}
+
+// paragraphText joins the trimmed lines between the offsets from and to
+// with single spaces, forming a setext heading's text.
+func paragraphText(content string, from, to int) string {
+	parts := make([]string, 0, 4)
+	for start := from; start < to; {
+		end := start
+		for end < len(content) && content[end] != '\n' && content[end] != '\r' {
+			end++
+		}
+		if part := strings.TrimSpace(content[start:end]); part != "" {
+			parts = append(parts, part)
+		}
+		next := end
+		if next < to { // skip the \r\n, \n or \r terminator
+			next++
+			if content[end] == '\r' && next < to && content[next] == '\n' {
+				next++
+			}
+		}
+		start = next
+	}
+	return strings.Join(parts, " ")
 }
 
 // withDepths maps every heading's level to a dense 1-based indent depth.
 func withDepths(headings []Heading) []Heading {
-	levels := make(map[int]struct{}, len(headings))
+	var present, depthOf [7]int // heading levels are 1 through 6
 	for _, heading := range headings {
-		levels[heading.Level] = struct{}{}
+		if heading.Level > 0 && heading.Level < len(present) {
+			present[heading.Level] = 1
+		}
 	}
-	sorted := make([]int, 0, len(levels))
-	for level := range levels {
-		sorted = append(sorted, level)
-	}
-	sort.Ints(sorted)
-	depthOf := make(map[int]int, len(sorted))
-	for i, level := range sorted {
-		depthOf[level] = i + 1
+	depth := 0
+	for level := 1; level < len(present); level++ {
+		if present[level] != 0 {
+			depth++
+			depthOf[level] = depth
+		}
 	}
 	for i := range headings {
-		headings[i].Depth = depthOf[headings[i].Level]
+		if level := headings[i].Level; level > 0 && level < len(depthOf) {
+			headings[i].Depth = depthOf[level]
+		}
 	}
 	return headings
 }

@@ -2,6 +2,7 @@ package document
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -59,6 +60,25 @@ func TestParseHeadings(t *testing.T) {
 			want: []Heading{},
 		},
 		{
+			name: "an indented closing fence closes the block",
+			doc:  "```\n# Hidden\n   ```\n# Shown\n",
+			want: []Heading{{Line: 4, Level: 1, Text: "Shown"}},
+		},
+		{
+			name: "closing hashes need a preceding blank",
+			doc:  "# One###\n# Two ###\n# Three ###\t\n",
+			want: []Heading{
+				{Line: 1, Level: 1, Text: "One###"},
+				{Line: 2, Level: 1, Text: "Two"},
+				{Line: 3, Level: 1, Text: "Three"},
+			},
+		},
+		{
+			name: "lazy continuation joins the setext paragraph",
+			doc:  "Title\n    continued\n===\n",
+			want: []Heading{{Line: 1, Level: 1, Text: "Title continued"}},
+		},
+		{
 			name: "CRLF and CR lines",
 			doc:  "# One\r\nText\r\n## Two\r",
 			want: []Heading{
@@ -79,6 +99,19 @@ func TestParseHeadings(t *testing.T) {
 				t.Errorf("parseHeadings(%q) = %+v, want %+v", tt.doc, got, tt.want)
 			}
 		})
+	}
+}
+
+func BenchmarkParseHeadingsLarge(b *testing.B) {
+	var sb strings.Builder
+	for i := 0; i < 2000; i++ {
+		sb.WriteString("## Heading\n\nParagraph line one\nline two\n\n```go\ncode\n```\n\n---\n\n")
+	}
+	doc := sb.String()
+	b.ReportAllocs()
+	b.SetBytes(int64(len(doc)))
+	for b.Loop() {
+		parseHeadings(doc)
 	}
 }
 
