@@ -51,7 +51,7 @@ export function onEditorActivity(fn: ActivityListener): () => void {
   return () => activityListeners.delete(fn);
 }
 
-function onUpdate(update: import("@codemirror/view").ViewUpdate): void {
+function onUpdate(update: ViewUpdate): void {
   const tab = activeTab();
   if (!tab) return;
   tab.state = update.state;
