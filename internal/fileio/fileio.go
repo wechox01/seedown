@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 
 	"github.com/egoist/mygo"
@@ -216,7 +217,10 @@ func WriteFile(opts SaveOptions) error {
 	if opts.Path == "" {
 		return errors.New("a save needs a path")
 	}
-	data, err := Encode(NormalizeNewline(opts.Content, opts.Newline), opts.Encoding)
+	// The frontend may hand over lone surrogates, which no encoder can
+	// represent: replace them instead of failing the save.
+	content := strings.ToValidUTF8(opts.Content, "\uFFFD")
+	data, err := Encode(NormalizeNewline(content, opts.Newline), opts.Encoding)
 	if err != nil {
 		return fmt.Errorf("encode %s: %w", opts.Path, err)
 	}
