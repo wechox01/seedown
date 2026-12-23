@@ -183,14 +183,11 @@ const editorMarkdown = markdown({
   },
 });
 
-type BlockKind = "codeblock" | "mathblock";
-
-function addBlockLineDecorations(
+function addCodeBlockLineDecorations(
   decorations: Range<Decoration>[],
   view: EditorView,
   from: number,
   to: number,
-  kind: BlockKind,
   visibleFrom: number,
   visibleTo: number,
 ): void {
@@ -204,9 +201,9 @@ function addBlockLineDecorations(
   const startNumber = doc.lineAt(start).number;
   const endNumber = doc.lineAt(end).number;
   for (let n = startNumber; n <= endNumber; n++) {
-    const classes = [`cm-${kind}-line`];
-    if (n === firstNumber) classes.push(`cm-${kind}-first`);
-    if (n === lastNumber) classes.push(`cm-${kind}-last`);
+    const classes = ["cm-codeblock-line"];
+    if (n === firstNumber) classes.push("cm-codeblock-first");
+    if (n === lastNumber) classes.push("cm-codeblock-last");
     const line = doc.line(n);
     decorations.push(
       Decoration.line({ class: classes.join(" ") }).range(line.from),
@@ -216,7 +213,6 @@ function addBlockLineDecorations(
 
 function buildBlockDecorations(view: EditorView): DecorationSet {
   const decorations: Range<Decoration>[] = [];
-  const doc = view.state.doc;
   const tree = syntaxTree(view.state);
   for (const range of view.visibleRanges) {
     tree.iterate({
@@ -224,33 +220,14 @@ function buildBlockDecorations(view: EditorView): DecorationSet {
       to: range.to,
       enter(node) {
         if (node.name === "FencedCode" || node.name === "CodeBlock") {
-          addBlockLineDecorations(
+          addCodeBlockLineDecorations(
             decorations,
             view,
             node.from,
             node.to,
-            "codeblock",
             range.from,
             range.to,
           );
-          return false;
-        }
-        if (node.name === "DisplayMath") {
-          const first = doc.lineAt(node.from);
-          const last = doc.lineAt(Math.max(node.from, node.to - 1));
-          const before = doc.sliceString(first.from, node.from);
-          const after = doc.sliceString(node.to, last.to);
-          if (before.trim() === "" && after.trim() === "") {
-            addBlockLineDecorations(
-              decorations,
-              view,
-              node.from,
-              node.to,
-              "mathblock",
-              range.from,
-              range.to,
-            );
-          }
           return false;
         }
         if (node.name === "InlineCode") {

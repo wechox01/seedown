@@ -107,10 +107,9 @@ they show. The modules are:
   the light and dark themes without reconfiguring state. A small inline
   parser marks `$…$` and `$$…$$` math as opaque, so markdown link syntax
   inside formulas is not highlighted. Line decorations give fenced and
-  indented code blocks a card background and standalone display math
-  blocks a border frame, while inline code gets the preview's background
-  pill; the selection layer uses the same CSS variable as the preview's
-  `::selection` highlight.
+  indented code blocks a card background, while inline code gets the
+  preview's background pill; the selection layer uses the same CSS
+  variable as the preview's `::selection` highlight.
 - `math-preview.ts` — when the editor has focus and the cursor is inside
   an inline or display math node, a non-interactive popover anchored to
   the formula shows its KaTeX rendering and follows edits, scrolling and

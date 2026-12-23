@@ -565,38 +565,25 @@ body {
   -webkit-box-decoration-break: clone;
 }
 
-/* ---- Editor code and math blocks ---- */
-
-#editor-host .cm-line.cm-codeblock-line,
-#editor-host .cm-line.cm-mathblock-line {
-  padding: 0 12px 0 14px;
-  background: var(--block-bg);
-  border-right: 1px solid var(--block-border);
-  border-left: 1px solid var(--block-border);
-}
+/* ---- Editor code blocks ---- */
 
 #editor-host .cm-line.cm-codeblock-line {
-  --block-bg: var(--pre-bg);
-  --block-border: var(--border);
+  padding: 0 12px 0 14px;
+  background: var(--pre-bg);
+  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
 }
 
-#editor-host .cm-line.cm-mathblock-line {
-  --block-bg: transparent;
-  --block-border: color-mix(in srgb, var(--syntax-math) 28%, var(--border));
-}
-
-#editor-host .cm-line.cm-codeblock-first,
-#editor-host .cm-line.cm-mathblock-first {
+#editor-host .cm-line.cm-codeblock-first {
   padding-top: 4px;
-  border-top: 1px solid var(--block-border);
+  border-top: 1px solid var(--border);
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
 }
 
-#editor-host .cm-line.cm-codeblock-last,
-#editor-host .cm-line.cm-mathblock-last {
+#editor-host .cm-line.cm-codeblock-last {
   padding-bottom: 4px;
-  border-bottom: 1px solid var(--block-border);
+  border-bottom: 1px solid var(--border);
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
 }
