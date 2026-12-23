@@ -144,10 +144,15 @@ func (FileService) TakePending() []string {
 // SaveAs asks where to save with a dialog, writes the file there and
 // returns the chosen path, or "" when the user canceled.
 func (FileService) SaveAs(ctx context.Context, opts SaveOptions) (string, error) {
+	defaultPath := filepath.Base(opts.Path)
+	if defaultPath == "." || defaultPath == string(filepath.Separator) {
+		// An untitled tab has no file name to suggest.
+		defaultPath = "Untitled.md"
+	}
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent:      mygo.CallerWindow(ctx),
 		Title:       "Save As",
-		DefaultPath: filepath.Base(opts.Path),
+		DefaultPath: defaultPath,
 		Filters:     filters,
 	})
 	if err != nil {
