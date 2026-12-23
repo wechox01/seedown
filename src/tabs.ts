@@ -4,7 +4,10 @@
 
 import {
   FileService,
+  type Encoding,
+  type Newline,
   type OpenedFile,
+  type SaveOptions,
 } from "./mygo";
 import { addTab, activeTab, notify, removeTab, tabs, type Tab } from "./state";
 import { getSettings } from "./settings";
@@ -14,32 +17,50 @@ import { alertError, confirmUnsaved } from "./modal";
 /** tabTitle returns the name the tab shows. */
 export function tabTitle(tab: Tab): string {
   if (!tab.path) return "Untitled";
-  const parts = tab.path.replace(/\\/g, "/").split("/");
-  return parts[parts.length - 1] || tab.path;
+  const cut = Math.max(tab.path.lastIndexOf("/"), tab.path.lastIndexOf("\\"));
+  return tab.path.slice(cut + 1) || tab.path;
 }
 
-/** newTab opens an untitled tab holding content. */
-export function newTab(content = ""): Tab {
+/** addDocumentTab opens an untitled or loaded document in a new tab. */
+function addDocumentTab(
+  path: string,
+  encoding: Encoding,
+  newline: Newline,
+  content: string,
+): Tab {
   return addTab({
-    path: "",
-    encoding: "utf-8",
-    newline: getSettings().defaultNewline,
+    path,
+    encoding,
+    newline,
     state: createState(content),
     scrollTop: 0,
     dirty: false,
   });
 }
 
+/** newTab opens an untitled tab holding content. */
+export function newTab(content = ""): Tab {
+  return addDocumentTab(
+    "",
+    "utf-8",
+    getSettings().defaultNewline,
+    content,
+  );
+}
+
 /** addOpenedFile opens a file read from disk in a new tab. */
 function addOpenedFile(file: OpenedFile): void {
-  addTab({
-    path: file.path,
-    encoding: file.encoding,
-    newline: file.newline,
-    state: createState(file.content),
-    scrollTop: 0,
-    dirty: false,
-  });
+  addDocumentTab(file.path, file.encoding, file.newline, file.content);
+}
+
+/** saveOptions describes writing tab's content to path. */
+function saveOptions(tab: Tab, path: string): SaveOptions {
+  return {
+    path,
+    content: tab.state.doc.toString(),
+    encoding: tab.encoding,
+    newline: tab.newline,
+  };
 }
 
 /** openFiles asks the user for files and opens each in a tab. */
@@ -80,12 +101,7 @@ export async function openPendingFiles(): Promise<void> {
 export async function saveTab(tab: Tab): Promise<boolean> {
   if (!tab.path) return saveTabAs(tab);
   try {
-    await FileService.save({
-      path: tab.path,
-      content: tab.state.doc.toString(),
-      encoding: tab.encoding,
-      newline: tab.newline,
-    });
+    await FileService.save(saveOptions(tab, tab.path));
   } catch (err) {
     await alertError("Save Failed", String(err));
     return false;
@@ -99,12 +115,9 @@ export async function saveTab(tab: Tab): Promise<boolean> {
 export async function saveTabAs(tab: Tab): Promise<boolean> {
   let path: string;
   try {
-    path = await FileService.saveAs({
-      path: tab.path || "Untitled.md",
-      content: tab.state.doc.toString(),
-      encoding: tab.encoding,
-      newline: tab.newline,
-    });
+    path = await FileService.saveAs(
+      saveOptions(tab, tab.path || "Untitled.md"),
+    );
   } catch (err) {
     await alertError("Save As Failed", String(err));
     return false;
