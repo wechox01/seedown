@@ -2,7 +2,7 @@
 // persisted on every change. All settings access goes through here, so
 // the UI reads the same values.
 
-import { SettingsService, type Settings } from "./mygo";
+import { SettingsService, type Settings, type Theme } from "./mygo";
 import { alertError } from "./modal";
 
 /** FONT_MIN and FONT_MAX bound the font size in the UI and the backend. */
@@ -19,6 +19,7 @@ export const DEFAULT_PREVIEW_FONT_STACK =
 
 /** The values Restore Defaults puts back. */
 export const DEFAULT_SETTINGS: Settings = {
+  theme: "system",
   fontFamily: "",
   previewFontFamily: "",
   fontSize: 14,
@@ -26,6 +27,11 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 let settings: Settings = { ...DEFAULT_SETTINGS };
+
+const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
+darkScheme.addEventListener("change", () => {
+  if (settings.theme === "system") apply();
+});
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -94,9 +100,10 @@ function queueSave(): void {
     });
 }
 
-/** apply writes the font variables the editor and the preview use. */
+/** apply writes the resolved theme and font variables to the root. */
 function apply(): void {
   const root = document.documentElement;
+  root.dataset.theme = resolveTheme(settings.theme);
   root.style.setProperty(
     "--editor-font",
     fontStack(settings.fontFamily, DEFAULT_FONT_STACK),
@@ -106,6 +113,12 @@ function apply(): void {
     "--preview-font",
     fontStack(settings.previewFontFamily, DEFAULT_PREVIEW_FONT_STACK),
   );
+}
+
+/** resolveTheme turns system into the concrete light or dark theme. */
+function resolveTheme(theme: Theme): "light" | "dark" {
+  if (theme === "system") return darkScheme.matches ? "dark" : "light";
+  return theme;
 }
 
 /** fontStack puts the user's family first and keeps the default as fallback. */

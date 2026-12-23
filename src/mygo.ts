@@ -56,6 +56,8 @@ export interface SaveOptions {
 
 /** Settings are the user's preferences. */
 export interface Settings {
+  /** Theme is the color theme: follow the system or force light or dark. */
+  theme: Theme;
   /** FontFamily is the editor font's family, or "" for the app default. */
   fontFamily: string;
   /**
@@ -68,6 +70,12 @@ export interface Settings {
   /** DefaultNewline is the newline style new files are written in. */
   defaultNewline: Newline;
 }
+
+/**
+ * Theme selects whether the app follows the system color scheme or
+ * forces a light or dark one.
+ */
+export type Theme = "system" | "light" | "dark";
 
 // ---- Services ----
 

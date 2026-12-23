@@ -38,6 +38,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	svc := NewIn(dir)
 
 	want := Settings{
+		Theme:             ThemeDark,
 		FontFamily:        "JetBrains Mono",
 		PreviewFontFamily: "Noto Serif",
 		FontSize:          16,
@@ -58,7 +59,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestLoadNormalizesUnknownValues(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FileName)
-	stored := `{"fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"defaultNewline":"CR"}`
+	stored := `{"theme":"sepia","fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"defaultNewline":"CR"}`
 	if err := os.WriteFile(path, []byte(stored), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -68,9 +69,39 @@ func TestLoadNormalizesUnknownValues(t *testing.T) {
 		t.Fatalf("Load error = %v", err)
 	}
 	def := Defaults()
-	want := Settings{FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, DefaultNewline: def.DefaultNewline}
+	want := Settings{Theme: def.Theme, FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, DefaultNewline: def.DefaultNewline}
 	if got != want {
 		t.Errorf("Load = %+v, want %+v", got, want)
+	}
+}
+
+func TestLoadTheme(t *testing.T) {
+	tests := []struct {
+		name   string
+		stored string
+		want   Theme
+	}{
+		{"missing uses system", `{}`, ThemeSystem},
+		{"system", `{"theme":"system"}`, ThemeSystem},
+		{"light", `{"theme":"light"}`, ThemeLight},
+		{"dark", `{"theme":"dark"}`, ThemeDark},
+		{"unknown uses system", `{"theme":"sepia"}`, ThemeSystem},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, FileName)
+			if err := os.WriteFile(path, []byte(tt.stored), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			got, err := NewIn(dir).Load()
+			if err != nil {
+				t.Fatalf("Load error = %v", err)
+			}
+			if got.Theme != tt.want {
+				t.Errorf("Load Theme = %q, want %q", got.Theme, tt.want)
+			}
+		})
 	}
 }
 

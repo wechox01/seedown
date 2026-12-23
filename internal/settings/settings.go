@@ -17,8 +17,23 @@ import (
 // FileName is the name of the settings file inside its directory.
 const FileName = "settings.json"
 
+// Theme selects whether the app follows the system color scheme or
+// forces a light or dark one.
+type Theme string
+
+const (
+	// ThemeSystem follows the operating system's color scheme.
+	ThemeSystem Theme = "system"
+	// ThemeLight always uses the light theme.
+	ThemeLight Theme = "light"
+	// ThemeDark always uses the dark theme.
+	ThemeDark Theme = "dark"
+)
+
 // Settings are the user's preferences.
 type Settings struct {
+	// Theme is the color theme: follow the system or force light or dark.
+	Theme Theme `json:"theme"`
 	// FontFamily is the editor font's family, or "" for the app default.
 	FontFamily string `json:"fontFamily"`
 	// PreviewFontFamily is the preview's prose font family, or "" for the
@@ -39,6 +54,7 @@ const (
 // Defaults returns the settings used when none are stored.
 func Defaults() Settings {
 	return Settings{
+		Theme:             ThemeSystem,
 		FontFamily:        "",
 		PreviewFontFamily: "",
 		FontSize:          14,
@@ -150,6 +166,11 @@ func normalize(st Settings) Settings {
 		st.FontSize = minFontSize
 	case st.FontSize > maxFontSize:
 		st.FontSize = maxFontSize
+	}
+	switch st.Theme {
+	case ThemeSystem, ThemeLight, ThemeDark:
+	default:
+		st.Theme = def.Theme
 	}
 	switch st.DefaultNewline {
 	case fileio.NewlineCRLF, fileio.NewlineLF:

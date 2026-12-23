@@ -2,7 +2,7 @@
 // at once, so it needs no confirm step. Restore Defaults puts the
 // factory values back.
 
-import { FontService, type Newline } from "./mygo";
+import { FontService, type Newline, type Theme } from "./mygo";
 import { trapTabKey } from "./modal";
 import {
   DEFAULT_SETTINGS,
@@ -76,6 +76,18 @@ function build(): HTMLElement {
   const grid = document.createElement("div");
   grid.className = "settings-grid";
 
+  const theme = radioGroup(
+    "theme",
+    [
+      ["system", "System"],
+      ["light", "Light"],
+      ["dark", "Dark"],
+    ],
+    getSettings().theme,
+    (value) => updateSettings({ theme: value as Theme }),
+  );
+  grid.append(row("Theme", theme));
+
   // -- Editor --
   const families = document.createElement("datalist");
   families.id = "system-fonts";
@@ -147,9 +159,8 @@ function build(): HTMLElement {
     font.value = getSettings().fontFamily;
     previewFont.value = getSettings().previewFontFamily;
     size.value = String(getSettings().fontSize);
-    newline
-      .querySelector<HTMLInputElement>(`:scope input[value="${getSettings().defaultNewline}"]`)
-      ?.click();
+    selectRadio(theme, getSettings().theme);
+    selectRadio(newline, getSettings().defaultNewline);
   });
 
   const done = document.createElement("button");
@@ -225,4 +236,13 @@ function radioGroup(
     group.append(tag);
   }
   return group;
+}
+
+/** selectRadio checks the option in group whose value matches. */
+function selectRadio(group: HTMLElement, value: string): void {
+  for (const input of group.querySelectorAll<HTMLInputElement>(
+    'input[type="radio"]',
+  )) {
+    if (input.value === value) input.checked = true;
+  }
 }

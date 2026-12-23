@@ -3,7 +3,7 @@
 /* Seedown's look: a quiet, light-first theme driven by CSS variables. */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --ui-font:
     system-ui,
     -apple-system,
@@ -45,36 +45,35 @@
   --toc-width: 220px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1115;
-    --fg: #e8eaed;
-    --muted: #9aa0a6;
-    --card: #1a1d23;
-    --border: #2a2e37;
-    --hover: #23262e;
-    --accent: #60a5fa;
-    --accent-soft: #1c3557;
-    --accent-fg: #0b1220;
-    --danger: #f87171;
-    --code-bg: #23262e;
-    --pre-bg: #16181d;
-    --overlay: rgb(0 0 0 / 0.6);
-    --selection-bg: rgb(96 165 250 / 0.28);
-    --shadow: 0 8px 32px rgb(0 0 0 / 0.5);
-    --syntax-math: #fb923c;
-    --syntax-comment: #8b949e;
-    --syntax-muted: #8b949e;
-    --syntax-keyword: #ff7b72;
-    --syntax-constant: #79c0ff;
-    --syntax-string: #a5d6ff;
-    --syntax-function: #d2a8ff;
-    --syntax-variable: #ffa657;
-    --syntax-type: #56d4dd;
-    --syntax-inserted: #7ee787;
-    --syntax-deleted: #ffa198;
-    --syntax-invalid: #ff7b72;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --fg: #e8eaed;
+  --muted: #9aa0a6;
+  --card: #1a1d23;
+  --border: #2a2e37;
+  --hover: #23262e;
+  --accent: #60a5fa;
+  --accent-soft: #1c3557;
+  --accent-fg: #0b1220;
+  --danger: #f87171;
+  --code-bg: #23262e;
+  --pre-bg: #16181d;
+  --overlay: rgb(0 0 0 / 0.6);
+  --selection-bg: rgb(96 165 250 / 0.28);
+  --shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+  --syntax-math: #fb923c;
+  --syntax-comment: #8b949e;
+  --syntax-muted: #8b949e;
+  --syntax-keyword: #ff7b72;
+  --syntax-constant: #79c0ff;
+  --syntax-string: #a5d6ff;
+  --syntax-function: #d2a8ff;
+  --syntax-variable: #ffa657;
+  --syntax-type: #56d4dd;
+  --syntax-inserted: #7ee787;
+  --syntax-deleted: #ffa198;
+  --syntax-invalid: #ff7b72;
 }
 
 * {
