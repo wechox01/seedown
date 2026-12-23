@@ -338,6 +338,26 @@ function createPanel(view: EditorView): Panel {
     }
   }
 
+  // Editing while the panel is open changes the document many times
+  // between frames; coalescing the full rescan into one per animation
+  // frame keeps the counter current without rescanning every keystroke.
+  // Query changes and panel mounts scan at once instead.
+  let scanFrame = 0;
+
+  /** scheduleCount refreshes the counter, coalescing rescans into one
+   * frame; a selection move alone only reads the cached offsets. */
+  function scheduleCount(rescan: boolean): void {
+    if (!rescan) {
+      updateCount(false);
+      return;
+    }
+    if (scanFrame) return;
+    scanFrame = requestAnimationFrame(() => {
+      scanFrame = 0;
+      updateCount(true);
+    });
+  }
+
   function updateCount(rescan: boolean): void {
     if (!lastQuery.search) {
       matchStarts = [];
@@ -352,7 +372,13 @@ function createPanel(view: EditorView): Panel {
       return;
     }
     count.classList.remove("invalid");
-    if (rescan) scanMatches();
+    if (rescan) {
+      if (scanFrame) {
+        cancelAnimationFrame(scanFrame);
+        scanFrame = 0;
+      }
+      scanMatches();
+    }
     const head = view.state.selection.main.head;
     let before = 0;
     let lo = 0;
@@ -387,15 +413,19 @@ function createPanel(view: EditorView): Panel {
         syncButtons();
         updateCount(true);
       } else if (update.docChanged || update.selectionSet) {
-        updateCount(update.docChanged);
+        scheduleCount(update.docChanged);
       }
+    },
+    destroy() {
+      if (scanFrame) cancelAnimationFrame(scanFrame);
+      scanFrame = 0;
     },
   };
 }
 
 /**
  * openSearch shows the panel and focuses the find field, or the replace
- * field with withReplace. It only acts in edit mode with a tab open.
+ * field withReplace. It only acts in edit mode with a tab open.
  */
 export function openSearch(withReplace = false): boolean {
   const view = getEditorView();
@@ -408,7 +438,7 @@ export function openSearch(withReplace = false): boolean {
 }
 
 /** closeSearch hides the panel when it is open. */
-export function closeSearch(): void {
+function closeSearch(): void {
   const view = getEditorView();
   if (view && searchPanelOpen(view.state)) closeSearchPanel(view);
 }
