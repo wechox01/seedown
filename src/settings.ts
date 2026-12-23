@@ -9,6 +9,10 @@ import { alertError } from "./modal";
 export const FONT_MIN = 10;
 export const FONT_MAX = 32;
 
+/** IMAGE_WIDTH_MIN and IMAGE_WIDTH_MAX bound the image width percentage. */
+export const IMAGE_WIDTH_MIN = 10;
+export const IMAGE_WIDTH_MAX = 100;
+
 /** The font stack the editor falls back to when no family is set. */
 export const DEFAULT_FONT_STACK =
   'ui-monospace, "Cascadia Mono", Consolas, "Noto Sans Mono CJK SC", monospace';
@@ -23,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: "",
   previewFontFamily: "",
   fontSize: 14,
+  imageMaxWidth: 50,
   defaultNewline: "LF",
 };
 
@@ -113,6 +118,7 @@ function apply(): void {
     "--preview-font",
     fontStack(settings.previewFontFamily, DEFAULT_PREVIEW_FONT_STACK),
   );
+  root.style.setProperty("--image-max-width", `${settings.imageMaxWidth}%`);
 }
 
 /** resolveTheme turns system into the concrete light or dark theme. */

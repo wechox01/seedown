@@ -975,7 +975,7 @@ body {
 }
 
 .markdown-body img {
-  max-width: 100%;
+  max-width: var(--image-max-width, 100%);
   border-radius: 8px;
 }
 
@@ -1070,6 +1070,11 @@ body {
 
 .settings-size {
   width: 64px;
+}
+
+.settings-suffix {
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .settings input,

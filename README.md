@@ -52,9 +52,9 @@ Windows, Linux and macOS.
   escapes such as `\t` and `\n` and is mutually exclusive with regular
   expressions.
 - Settings: theme (follow the system, light or dark), editor and preview
-  fonts (picked from installed system fonts or typed freely), editor size
-  and default newline for new files, applied and persisted at once.
-  Preview code keeps the editor font and math keeps KaTeX's fonts.
+  fonts (picked from installed system fonts or typed freely), editor size,
+  image width and default newline for new files, applied and persisted at
+  once. Preview code keeps the editor font and math keeps KaTeX's fonts.
 
 ## Keyboard shortcuts
 

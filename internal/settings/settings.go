@@ -41,6 +41,9 @@ type Settings struct {
 	PreviewFontFamily string `json:"previewFontFamily"`
 	// FontSize is the editor font's size in pixels.
 	FontSize int `json:"fontSize"`
+	// ImageMaxWidth is the widest preview images render, as a
+	// percentage of the preview's text width.
+	ImageMaxWidth int `json:"imageMaxWidth"`
 	// DefaultNewline is the newline style new files are written in.
 	DefaultNewline fileio.Newline `json:"defaultNewline"`
 }
@@ -49,6 +52,9 @@ const (
 	// minFontSize and maxFontSize bound the stored font size.
 	minFontSize = 10
 	maxFontSize = 32
+	// minImageWidth and maxImageWidth bound the stored image width.
+	minImageWidth = 10
+	maxImageWidth = 100
 )
 
 // Defaults returns the settings used when none are stored.
@@ -58,6 +64,7 @@ func Defaults() Settings {
 		FontFamily:        "",
 		PreviewFontFamily: "",
 		FontSize:          14,
+		ImageMaxWidth:     50,
 		DefaultNewline:    fileio.NewlineLF,
 	}
 }
@@ -166,6 +173,14 @@ func normalize(st Settings) Settings {
 		st.FontSize = minFontSize
 	case st.FontSize > maxFontSize:
 		st.FontSize = maxFontSize
+	}
+	switch {
+	case st.ImageMaxWidth <= 0:
+		st.ImageMaxWidth = def.ImageMaxWidth
+	case st.ImageMaxWidth < minImageWidth:
+		st.ImageMaxWidth = minImageWidth
+	case st.ImageMaxWidth > maxImageWidth:
+		st.ImageMaxWidth = maxImageWidth
 	}
 	switch st.Theme {
 	case ThemeSystem, ThemeLight, ThemeDark:

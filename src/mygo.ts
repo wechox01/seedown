@@ -67,6 +67,11 @@ export interface Settings {
   previewFontFamily: string;
   /** FontSize is the editor font's size in pixels. */
   fontSize: number;
+  /**
+   * ImageMaxWidth is the widest preview images render, as a
+   * percentage of the preview's text width.
+   */
+  imageMaxWidth: number;
   /** DefaultNewline is the newline style new files are written in. */
   defaultNewline: Newline;
 }

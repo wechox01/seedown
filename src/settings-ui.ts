@@ -8,6 +8,8 @@ import {
   DEFAULT_SETTINGS,
   FONT_MAX,
   FONT_MIN,
+  IMAGE_WIDTH_MAX,
+  IMAGE_WIDTH_MIN,
   getSettings,
   updateSettings,
 } from "./settings";
@@ -138,6 +140,28 @@ function build(): HTMLElement {
   });
   grid.append(row("Font size", size));
 
+  const imageWidth = document.createElement("input");
+  imageWidth.type = "number";
+  imageWidth.className = "settings-size";
+  imageWidth.min = String(IMAGE_WIDTH_MIN);
+  imageWidth.max = String(IMAGE_WIDTH_MAX);
+  imageWidth.step = "5";
+  imageWidth.setAttribute("aria-label", "Maximum image width in percent");
+  imageWidth.value = String(getSettings().imageMaxWidth);
+  imageWidth.addEventListener("change", () => {
+    const parsed = Number.parseInt(imageWidth.value, 10);
+    const pct = Number.isNaN(parsed)
+      ? getSettings().imageMaxWidth
+      : Math.min(IMAGE_WIDTH_MAX, Math.max(IMAGE_WIDTH_MIN, parsed));
+    imageWidth.value = String(pct);
+    updateSettings({ imageMaxWidth: pct });
+  });
+  const percent = document.createElement("span");
+  percent.className = "settings-suffix";
+  percent.textContent = "%";
+  percent.setAttribute("aria-hidden", "true");
+  grid.append(row("Image width", imageWidth, percent));
+
   const newline = radioGroup(
     "default-newline",
     [
@@ -159,6 +183,7 @@ function build(): HTMLElement {
     font.value = getSettings().fontFamily;
     previewFont.value = getSettings().previewFontFamily;
     size.value = String(getSettings().fontSize);
+    imageWidth.value = String(getSettings().imageMaxWidth);
     selectRadio(theme, getSettings().theme);
     selectRadio(newline, getSettings().defaultNewline);
   });

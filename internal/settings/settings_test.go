@@ -42,6 +42,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		FontFamily:        "JetBrains Mono",
 		PreviewFontFamily: "Noto Serif",
 		FontSize:          16,
+		ImageMaxWidth:     75,
 		DefaultNewline:    fileio.NewlineCRLF,
 	}
 	if err := svc.Save(want); err != nil {
@@ -59,7 +60,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestLoadNormalizesUnknownValues(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FileName)
-	stored := `{"theme":"sepia","fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"defaultNewline":"CR"}`
+	stored := `{"theme":"sepia","fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"imageMaxWidth":-3,"defaultNewline":"CR"}`
 	if err := os.WriteFile(path, []byte(stored), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +70,7 @@ func TestLoadNormalizesUnknownValues(t *testing.T) {
 		t.Fatalf("Load error = %v", err)
 	}
 	def := Defaults()
-	want := Settings{Theme: def.Theme, FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, DefaultNewline: def.DefaultNewline}
+	want := Settings{Theme: def.Theme, FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, ImageMaxWidth: def.ImageMaxWidth, DefaultNewline: def.DefaultNewline}
 	if got != want {
 		t.Errorf("Load = %+v, want %+v", got, want)
 	}
@@ -118,6 +119,33 @@ func TestLoadClampsFontSize(t *testing.T) {
 	}
 	if got.FontSize != maxFontSize {
 		t.Errorf("Load fontSize = %d, want %d", got.FontSize, maxFontSize)
+	}
+}
+
+func TestLoadClampsImageMaxWidth(t *testing.T) {
+	tests := []struct {
+		name   string
+		stored string
+		want   int
+	}{
+		{"below the minimum clamps", `{"imageMaxWidth":1}`, minImageWidth},
+		{"above the maximum clamps", `{"imageMaxWidth":250}`, maxImageWidth},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, FileName)
+			if err := os.WriteFile(path, []byte(tt.stored), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			got, err := NewIn(dir).Load()
+			if err != nil {
+				t.Fatalf("Load error = %v", err)
+			}
+			if got.ImageMaxWidth != tt.want {
+				t.Errorf("Load imageMaxWidth = %d, want %d", got.ImageMaxWidth, tt.want)
+			}
+		})
 	}
 }
 
