@@ -7,6 +7,7 @@ import {
   type Encoding,
   type Newline,
   type OpenedFile,
+  type OpenResult,
   type SaveOptions,
 } from "./mygo";
 import { addTab, activeTab, notify, removeTab, tabs, setMode, type Mode, type Tab } from "./state";
@@ -66,16 +67,21 @@ function saveOptions(tab: Tab, path: string): SaveOptions {
   };
 }
 
-/** openFiles asks the user for files and opens each in a tab. */
+/** openFiles asks the user for files and opens each readable one in a
+ * tab; the files the backend could not read surface in one dialog. */
 export async function openFiles(): Promise<void> {
-  let files: OpenedFile[];
+  let result: OpenResult;
   try {
-    files = await FileService.open();
+    result = await FileService.open();
   } catch (err) {
     await alertError("Open Failed", String(err));
     return;
   }
-  for (const file of files) addOpenedFile(file);
+  for (const file of result.files) addOpenedFile(file);
+  if (result.failed.length) {
+    const reasons = result.failed.map((f) => `${f.path}: ${f.reason}`);
+    await alertError("Open Failed", reasons.join("\n"));
+  }
 }
 
 /** openPaths reads each path and opens it in a new tab. */
@@ -83,13 +89,16 @@ async function openPaths(paths: string[]): Promise<void> {
   const results = await Promise.allSettled(
     paths.map((path) => FileService.read(path)),
   );
+  const failures: string[] = [];
   for (const result of results) {
     if (result.status === "fulfilled") {
       addOpenedFile(result.value);
     } else {
-      await alertError("Open Failed", String(result.reason));
+      failures.push(String(result.reason));
     }
   }
+  // One dialog for all failures instead of one per file.
+  if (failures.length) await alertError("Open Failed", failures.join("\n"));
 }
 
 /** isMarkdownPath reports whether path has a Markdown extension. */

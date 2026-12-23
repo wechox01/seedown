@@ -61,6 +61,22 @@ type OpenedFile struct {
 	Newline  Newline  `json:"newline"`
 }
 
+// OpenFailure is a file the user picked that could not be read.
+type OpenFailure struct {
+	// Path is the file the read failed on.
+	Path string `json:"path"`
+	// Reason describes why the read failed.
+	Reason string `json:"reason"`
+}
+
+// OpenResult holds the picked files Seedown read and the ones it could not.
+type OpenResult struct {
+	// Files are the successfully read files.
+	Files []OpenedFile `json:"files"`
+	// Failed names the unreadable files and why.
+	Failed []OpenFailure `json:"failed"`
+}
+
 // SaveOptions describes a file to write: the UTF-8 text of content, the
 // encoding and newline style to write it in.
 type SaveOptions struct {
@@ -71,8 +87,9 @@ type SaveOptions struct {
 }
 
 // Open shows a dialog where the user picks one or more files, and reads
-// every one of them. It fails when a file exceeds MaxFileSize.
-func (FileService) Open(ctx context.Context) ([]OpenedFile, error) {
+// every one of them. Files beyond MaxFileSize and unreadable files come
+// back in the result's Failed field; only a dialog failure is an error.
+func (FileService) Open(ctx context.Context) (OpenResult, error) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:   mygo.CallerWindow(ctx),
 		Title:    "Open",
@@ -80,17 +97,24 @@ func (FileService) Open(ctx context.Context) ([]OpenedFile, error) {
 		Multiple: true,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("open dialog: %w", err)
+		return OpenResult{}, fmt.Errorf("open dialog: %w", err)
 	}
-	files := make([]OpenedFile, 0, len(paths))
+	result := OpenResult{
+		Files:  []OpenedFile{},
+		Failed: []OpenFailure{},
+	}
 	for _, path := range paths {
 		file, err := ReadFile(path)
 		if err != nil {
-			return nil, err
+			result.Failed = append(result.Failed, OpenFailure{
+				Path:   path,
+				Reason: err.Error(),
+			})
+			continue
 		}
-		files = append(files, file)
+		result.Files = append(result.Files, file)
 	}
-	return files, nil
+	return result, nil
 }
 
 // Save writes content to the path of opts in its encoding and newline

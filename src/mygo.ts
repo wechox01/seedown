@@ -35,6 +35,22 @@ export interface Heading {
 /** Newline is a newline style. */
 export type Newline = "CRLF" | "LF" | "CR";
 
+/** OpenFailure is a file the user picked that could not be read. */
+export interface OpenFailure {
+  /** Path is the file the read failed on. */
+  path: string;
+  /** Reason describes why the read failed. */
+  reason: string;
+}
+
+/** OpenResult holds the picked files Seedown read and the ones it could not. */
+export interface OpenResult {
+  /** Files are the successfully read files. */
+  files: OpenedFile[];
+  /** Failed names the unreadable files and why. */
+  failed: OpenFailure[];
+}
+
 /** OpenedFile is a file the user opened. */
 export interface OpenedFile {
   path: string;
@@ -116,9 +132,10 @@ export const DocumentService = {
 export const FileService = {
   /**
    * Open shows a dialog where the user picks one or more files, and reads
-   * every one of them. It fails when a file exceeds MaxFileSize.
+   * every one of them. Files beyond MaxFileSize and unreadable files come
+   * back in the result's Failed field; only a dialog failure is an error.
    */
-  open: bind<[], OpenedFile[]>("FileService.Open", () => []),
+  open: bind<[], OpenResult>("FileService.Open", () => []),
   /** Read reads the file at path, detecting its encoding and newline style. */
   read: bind<[string], OpenedFile>("FileService.Read", (path: string) => [path]),
   /**
