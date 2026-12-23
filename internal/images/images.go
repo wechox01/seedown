@@ -17,7 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/protocol"
 )
 
 // Scheme is the URL scheme the preview loads local images from.
@@ -26,7 +26,7 @@ const Scheme = "seedown-img"
 // Register registers the protocol handler. Call it before creating the
 // windows whose pages load Scheme URLs.
 func Register() error {
-	return mygo.Protocol.Handle(Scheme, http.HandlerFunc(Serve))
+	return protocol.Handle(Scheme, http.HandlerFunc(Serve))
 }
 
 // Serve writes the image named by the src query parameter, resolved against
