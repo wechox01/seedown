@@ -24,7 +24,7 @@ export function trapTabKey(root: HTMLElement, e: KeyboardEvent): void {
   }
 }
 
-export interface DialogButton {
+interface DialogButton {
   id: string;
   label: string;
   kind?: "primary" | "danger";
@@ -43,7 +43,7 @@ let dialogOpen = false;
 const dialogQueue: Array<() => void> = [];
 
 /** showDialog shows a modal and resolves with the id of the button. */
-export function showDialog(
+function showDialog(
   title: string,
   body: string,
   buttons: DialogButton[],
