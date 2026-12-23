@@ -16,7 +16,7 @@
   --preview-font: var(--ui-font);
   font-family: var(--ui-font);
   --bg: #f6f7f9;
-  --fg: #16181d;
+  --fg: #0b0d12;
   --muted: #57606a;
   --card: #ffffff;
   --border: #e2e4e9;
@@ -30,7 +30,7 @@
   --overlay: rgb(0 0 0 / 0.35);
   --selection-bg: rgb(29 78 216 / 0.2);
   --shadow: 0 8px 32px rgb(0 0 0 / 0.14);
-  --syntax-math: #c2410c;
+  --syntax-math: #9a3412;
   --syntax-comment: #57606a;
   --syntax-muted: #57606a;
   --syntax-keyword: #cf222e;
@@ -62,18 +62,18 @@
   --overlay: rgb(0 0 0 / 0.6);
   --selection-bg: rgb(96 165 250 / 0.28);
   --shadow: 0 8px 32px rgb(0 0 0 / 0.5);
-  --syntax-math: #fb923c;
+  --syntax-math: #e08238;
   --syntax-comment: #8b949e;
   --syntax-muted: #8b949e;
-  --syntax-keyword: #ff7b72;
-  --syntax-constant: #79c0ff;
-  --syntax-string: #a5d6ff;
-  --syntax-function: #d2a8ff;
-  --syntax-variable: #ffa657;
-  --syntax-type: #56d4dd;
-  --syntax-inserted: #7ee787;
-  --syntax-deleted: #ffa198;
-  --syntax-invalid: #ff7b72;
+  --syntax-keyword: #ec736b;
+  --syntax-constant: #6cabe3;
+  --syntax-string: #85afd1;
+  --syntax-function: #bb96e3;
+  --syntax-variable: #e2944f;
+  --syntax-type: #48adb5;
+  --syntax-inserted: #68bc70;
+  --syntax-deleted: #e29088;
+  --syntax-invalid: #ec736b;
 }
 
 * {
@@ -539,6 +539,13 @@ body {
   color: var(--muted);
 }
 
+#editor-host .cm-line {
+  /* Lines stay full width so the active-line highlight runs unbroken
+     from the gutter to the right edge; the padding sets the text
+     column, which the selection layer follows as well. */
+  padding: 0 12px;
+}
+
 #editor-host .cm-activeLine,
 #editor-host .cm-activeLineGutter {
   background: var(--hover);
@@ -568,7 +575,11 @@ body {
 /* ---- Editor code blocks ---- */
 
 #editor-host .cm-line.cm-codeblock-line {
-  padding: 0 12px 0 14px;
+  /* The card pulls in from the pane edges while its text keeps the
+     surrounding text column: 8px margin + 1px border + 3px padding
+     put the first character at the same 12px column. */
+  margin: 0 8px;
+  padding: 0 12px 0 3px;
   background: var(--pre-bg);
   border-right: 1px solid var(--border);
   border-left: 1px solid var(--border);
