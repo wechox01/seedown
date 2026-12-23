@@ -15,15 +15,22 @@ function blockMarks(pane: HTMLElement): HTMLElement[] {
   return Array.from(pane.querySelectorAll<HTMLElement>(`[${SRC_LINE}]`));
 }
 
-/** markBeforeLine finds the last mark whose source line is at or
- * before line. */
-function markBeforeLine(marks: HTMLElement[], line: number): number {
+/**
+ * lastAtOrBefore binary-searches the ascending values for the last
+ * entry at or before key and returns its index, or -1 when none is.
+ * get reads one entry's key.
+ */
+export function lastAtOrBefore<T>(
+  values: T[],
+  key: number,
+  get: (value: T) => number,
+): number {
   let lo = 0;
-  let hi = marks.length - 1;
+  let hi = values.length - 1;
   let best = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (Number(marks[mid]!.dataset.srcLine) <= line) {
+    if (get(values[mid]!) <= key) {
       best = mid;
       lo = mid + 1;
     } else {
@@ -68,7 +75,9 @@ export function scrollPreviewToEditor(pane: HTMLElement): void {
     pane.scrollTop = pane.scrollHeight;
     return;
   }
-  const index = markBeforeLine(marks, line);
+  const index = lastAtOrBefore(marks, line, (mark) =>
+    Number(mark.dataset.srcLine),
+  );
   if (index < 0) {
     pane.scrollTop = 0;
     return;
@@ -99,18 +108,7 @@ export function previewTargetLine(pane: HTMLElement): number {
     return view.state.doc.lines;
   }
   const y = pane.scrollTop + 1;
-  let lo = 0;
-  let hi = marks.length - 1;
-  let index = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (marks[mid]!.offsetTop <= y) {
-      index = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
+  const index = lastAtOrBefore(marks, y, (mark) => mark.offsetTop);
   if (index < 0) return 1;
   const mark = marks[index]!;
   const start = Number(mark.dataset.srcLine);

@@ -6,6 +6,7 @@
 import type { Text } from "@codemirror/state";
 import { activeTab, mode, onChange } from "./state";
 import { cursorLine, onEditorActivity, scrollToLine } from "./editor";
+import { lastAtOrBefore } from "./scrollsync";
 import { onPreviewRendered } from "./ui";
 import { analyzeDocument } from "./analysis";
 import type { Heading } from "./mygo";
@@ -21,7 +22,6 @@ let renderSeq = 0;
 let scrollFrame = 0;
 let activeEntry: HTMLElement | undefined;
 let itemEls: HTMLElement[] = [];
-let itemLines: number[] = [];
 let previewMarks: HTMLElement[] = [];
 let previewMarksDirty = true;
 let previewRenderedId = 0;
@@ -119,7 +119,6 @@ function render(headings: Heading[]): void {
   list.replaceChildren();
   activeEntry = undefined;
   itemEls = [];
-  itemLines = [];
   if (!headings.length) {
     const empty = document.createElement("p");
     empty.className = "toc-empty";
@@ -139,7 +138,6 @@ function render(headings: Heading[]): void {
     item.addEventListener("click", () => reveal(heading.line));
     fragment.append(item);
     itemEls.push(item);
-    itemLines.push(heading.line);
   });
   list.append(fragment);
   if (mode === "preview") {
@@ -161,18 +159,7 @@ function reveal(line: number): void {
 
 /** highlight marks the last entry that starts at or above line. */
 function highlight(line: number): void {
-  let lo = 0;
-  let hi = itemLines.length - 1;
-  let best = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (itemLines[mid]! <= line) {
-      best = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
+  const best = lastAtOrBefore(itemEls, line, (el) => Number(el.dataset.line));
   const next = best >= 0 ? itemEls[best] : undefined;
   if (next === activeEntry) return;
   activeEntry?.classList.remove("active");
@@ -194,18 +181,6 @@ function previewLine(): number {
     return last ? Number(last.dataset.line) : 0;
   }
   const y = pane.scrollTop + 96;
-  let lo = 0;
-  let hi = previewMarks.length - 1;
-  let line = 0;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const mark = previewMarks[mid]!;
-    if (mark.offsetTop <= y) {
-      line = Number(mark.dataset.line);
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  return line;
+  const index = lastAtOrBefore(previewMarks, y, (mark) => mark.offsetTop);
+  return index < 0 ? 0 : Number(previewMarks[index]!.dataset.line);
 }
