@@ -15,7 +15,8 @@ struct that `main.go` registers with `mygo.Bind`:
   `saveAs` and `takePending`.
   The methods block on the native dialogs, read and write files, and
   return or take the encoding and newline of each file. The types
-  `Encoding` (`utf-8`, `utf-8-bom`, `gb18030`, `gbk`) and `Newline`
+  `Encoding` (`utf-8`, `utf-8-bom`, `utf-16le`, `utf-16be`, `gb18030`,
+  `gbk`) and `Newline`
   (`CRLF`, `LF`, `CR`) live in this package so code generation sees them.
   Saves write a temporary file beside the target and rename it into
   place, keeping the existing permissions and writing through symlinks;
@@ -59,8 +60,9 @@ to sit in a package mygo's generator parses (the module path is a single
 segment, so the types share `internal/fileio` with `FileService`).
 
 Encoding detection in `internal/fileio/encoding.go` runs in a fixed
-order: UTF-8 BOM, UTF-8 validity, GB18030 decode plus round-trip check,
-and UTF-8 as the fallback with invalid bytes mapped to U+FFFD. Saving to
+order: UTF-8 BOM, UTF-16 BOM (little or big endian), UTF-8 validity,
+GB18030 decode plus round-trip check, and UTF-8 as the fallback with
+invalid bytes mapped to U+FFFD. Saving to
 GBK fails on characters GBK cannot represent instead of silently
 replacing them.
 
@@ -188,7 +190,9 @@ they show. The modules are:
 - `ui.ts` — the app shell: tab bar, open and new buttons, mode switch,
   which pane shows, the Seedown landing page when no tab is open, and
   the lazy preview. It skips tab bar rebuilds and preview renders whose
-  inputs did not change, and publishes `onPreviewRendered` for the
+  inputs did not change, debounces renders while the user types and
+  renders at once on tab and mode switches, re-renders when appearance
+  settings change, and publishes `onPreviewRendered` for the
   outline.
 
 `main.ts` subscribes to `events.openFiles` and drains pending files at
@@ -250,9 +254,13 @@ local paths exactly like the preview.
 `os.UserConfigDir()/seedown/settings.json`; the first load writes the
 defaults. Values carried: the color theme (`system`, `light` or `dark`),
 editor and preview font families, editor font size (clamped in both the
-dialog and the loader) and default newline for new files. Unknown or
+dialog and the loader), the UI font size, the image width, the default
+open mode for new tabs and the
+default newline for new files. Unknown or
 missing values fall back to the defaults, so older settings files gain
-the system theme.
+the system theme. A file that does not parse is kept as
+`settings.json.bak` and the defaults replace it, so the app keeps
+working and the user's data survives under the backup.
 The settings dialog fills the editor and preview fields' shared datalist
 from `FontService.List` while keeping both fields freely editable, so
 any family the system resolves can be entered even if it is missing from
