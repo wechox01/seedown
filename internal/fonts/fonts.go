@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 
 	"golang.org/x/image/font/sfnt"
 )
@@ -18,30 +19,48 @@ import (
 // FontService lists the system font families offered by the settings dialog.
 type FontService struct{}
 
-// List returns the installed font family names, sorted and without
-// duplicates. On Linux it asks fontconfig first and scans the font
-// directories when fontconfig is unavailable; elsewhere it scans the
-// platform's font directories. Unreadable fonts and directories are skipped.
-func (FontService) List() []string {
-	var families []string
-	if runtime.GOOS == "linux" {
-		if names, ok := fontconfigFamilies(); ok {
-			families = names
-		}
-	}
-	if families == nil {
-		families = scanFontDirs()
-	}
-	return uniqueSorted(families)
+// listCache holds the List result for the process lifetime. cached is
+// separate so an empty result — a system without fonts — is cached too.
+var listCache struct {
+	sync.Mutex
+	families []string
+	cached   bool
 }
 
-// fontconfigFamilies asks fc-list for the family names. It reports false when
-// fc-list is missing, fails or finds no fonts, so the caller can fall back to
-// scanning the directories.
-func fontconfigFamilies() ([]string, bool) {
+// List returns the installed font family names, sorted and without
+// duplicates. The list is cached for the process lifetime, so fonts
+// installed while the app runs appear after a restart; callers receive a
+// copy and cannot mutate the cache. On Linux it asks fontconfig first and
+// scans the font directories when fontconfig is unavailable; elsewhere it
+// scans the platform's font directories. Unreadable fonts and directories
+// are skipped.
+func (FontService) List() []string {
+	listCache.Lock()
+	defer listCache.Unlock()
+	if !listCache.cached {
+		listCache.families = discoverFamilies()
+		listCache.cached = true
+	}
+	return append([]string(nil), listCache.families...)
+}
+
+// discoverFamilies gathers the sorted, unique family names from fontconfig
+// or, when it is unavailable, from the font directories.
+func discoverFamilies() []string {
+	if runtime.GOOS == "linux" {
+		if families := fontconfigFamilies(); families != nil {
+			return families
+		}
+	}
+	return uniqueSorted(scanFontDirs())
+}
+
+// fontconfigFamilies asks fc-list for the sorted family names, nil when
+// fc-list is missing, fails or finds no fonts.
+func fontconfigFamilies() []string {
 	out, err := exec.Command("fc-list", "--format=%{family}\n").Output()
 	if err != nil {
-		return nil, false
+		return nil
 	}
 	var families []string
 	scanner := bufio.NewScanner(bytes.NewReader(out))
@@ -50,13 +69,12 @@ func fontconfigFamilies() ([]string, bool) {
 		families = append(families, splitFamilies(scanner.Text())...)
 	}
 	if scanner.Err() != nil {
-		return nil, false
+		return nil
 	}
-	cleaned := uniqueSorted(families)
-	if len(cleaned) == 0 {
-		return nil, false
+	if cleaned := uniqueSorted(families); len(cleaned) > 0 {
+		return cleaned
 	}
-	return cleaned, true
+	return nil
 }
 
 // splitFamilies splits one fc-list family line into its comma-separated
@@ -192,9 +210,12 @@ func familiesFromFontFile(path string) []string {
 }
 
 // uniqueSorted trims, deduplicates and case-insensitively sorts family names.
+// The lowercase sort keys are computed once per name instead of once per
+// comparison.
 func uniqueSorted(names []string) []string {
+	type family struct{ name, key string }
+	families := make([]family, 0, len(names))
 	seen := make(map[string]struct{}, len(names))
-	result := make([]string, 0, len(names))
 	for _, name := range names {
 		name = strings.TrimSpace(name)
 		if name == "" {
@@ -205,15 +226,17 @@ func uniqueSorted(names []string) []string {
 			continue
 		}
 		seen[key] = struct{}{}
-		result = append(result, name)
+		families = append(families, family{name: name, key: key})
 	}
-	sort.Slice(result, func(i, j int) bool {
-		a := strings.ToLower(result[i])
-		b := strings.ToLower(result[j])
-		if a != b {
-			return a < b
+	sort.Slice(families, func(i, j int) bool {
+		if families[i].key != families[j].key {
+			return families[i].key < families[j].key
 		}
-		return result[i] < result[j]
+		return families[i].name < families[j].name
 	})
+	result := make([]string, len(families))
+	for i, f := range families {
+		result[i] = f.name
+	}
 	return result
 }

@@ -39,7 +39,9 @@ struct that `main.go` registers with `mygo.Bind`:
   system font families sorted and deduplicated for the settings dialog.
   On Linux it reads fontconfig through `fc-list` and falls back to
   scanning the font directories; macOS and Windows scan their system and
-  user font directories with a pure-Go SFNT name reader.
+  user font directories with a pure-Go SFNT name reader. The list is
+  cached for the process lifetime, so newly installed fonts appear after
+  a restart.
 - `internal/appstate` — `AppStateService`, the one bit of shared state
   between the halves: whether unsaved tabs exist, used by the window
   close guard, plus `closeWindow` for the frontend to close for real.

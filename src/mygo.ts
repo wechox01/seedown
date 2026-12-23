@@ -113,9 +113,12 @@ export const FileService = {
 export const FontService = {
   /**
    * List returns the installed font family names, sorted and without
-   * duplicates. On Linux it asks fontconfig first and scans the font
-   * directories when fontconfig is unavailable; elsewhere it scans the
-   * platform's font directories. Unreadable fonts and directories are skipped.
+   * duplicates. The list is cached for the process lifetime, so fonts
+   * installed while the app runs appear after a restart; callers receive a
+   * copy and cannot mutate the cache. On Linux it asks fontconfig first and
+   * scans the font directories when fontconfig is unavailable; elsewhere it
+   * scans the platform's font directories. Unreadable fonts and directories
+   * are skipped.
    */
   list: bind<[], string[]>("FontService.List", () => []),
 } as const;

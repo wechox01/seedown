@@ -14,6 +14,16 @@ import {
 
 let backdrop: HTMLElement | undefined;
 let previousFocus: HTMLElement | null = null;
+let systemFonts: Promise<string[]> | undefined;
+
+/** fontList caches the system font list, the backend caches it too. */
+function fontList(): Promise<string[]> {
+  systemFonts ??= FontService.list().catch((err) => {
+    systemFonts = undefined;
+    throw err;
+  });
+  return systemFonts;
+}
 
 /** openSettings shows the dialog; it does not stack with itself. */
 export function openSettings(): void {
@@ -71,7 +81,7 @@ function build(): HTMLElement {
   families.id = "system-fonts";
   // The list arrives asynchronously; the inputs stay freely editable, so a
   // slow or failed lookup never blocks choosing a font.
-  void FontService.list()
+  void fontList()
     .then((names) => {
       const options = document.createDocumentFragment();
       for (const name of names) {

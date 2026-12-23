@@ -68,3 +68,15 @@ func TestFamiliesFromInvalidFontFile(t *testing.T) {
 		t.Errorf("familiesFromFontFile = %q, want none", got)
 	}
 }
+
+func TestListReturnsCopy(t *testing.T) {
+	first := (FontService{}).List()
+	if len(first) == 0 {
+		t.Skip("no fonts installed")
+	}
+	first[0] = "mutated by caller"
+	second := (FontService{}).List()
+	if second[0] == "mutated by caller" {
+		t.Error("List returned the cached slice, so a caller could mutate the cache")
+	}
+}
