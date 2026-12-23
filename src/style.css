@@ -1089,6 +1089,7 @@ body {
   font-size: var(--ui-font-size);
   color: var(--muted);
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .modal-buttons {
