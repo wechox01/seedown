@@ -1,10 +1,15 @@
 // The find-and-replace panel. It rides on @codemirror/search's query,
 // highlight and replace commands but replaces the default panel UI with
 // one that matches the app's minimal look: narrow inputs, icon toggles
-// for case, whole-word and regexp matching and a match counter.
+// for case, extended escapes and regular expressions, and a match
+// counter. Extended and regexp modes are mutually exclusive.
 
 import { EditorView, type Panel, type ViewUpdate } from "@codemirror/view";
-import type { Extension } from "@codemirror/state";
+import {
+  StateEffect,
+  StateField,
+  type Extension,
+} from "@codemirror/state";
 import {
   closeSearchPanel,
   findNext,
@@ -24,21 +29,154 @@ import { activeTab, mode, onChange } from "./state";
 /** MAX_MATCHES caps the matches the counter scans for. */
 const MAX_MATCHES = 10000;
 
-type Options = "caseSensitive" | "wholeWord" | "regexp";
+type Options = "caseSensitive" | "regexp" | "extended";
+
+interface SearchFlags {
+  caseSensitive: boolean;
+  regexp: boolean;
+  extended: boolean;
+}
+
+interface SearchForm {
+  search: string;
+  replace: string;
+  extended: boolean;
+  initialized: boolean;
+}
+
+const DEFAULT_FORM: SearchForm = {
+  search: "",
+  replace: "",
+  extended: false,
+  initialized: false,
+};
+
+const setSearchForm = StateEffect.define<Partial<SearchForm>>();
+
+// The raw fields and extended flag survive closing and reopening the
+// panel in a tab, and are per tab like the query itself.
+const searchFormField = StateField.define<SearchForm>({
+  create: () => ({ ...DEFAULT_FORM }),
+  update(value, tr) {
+    for (const effect of tr.effects) {
+      if (effect.is(setSearchForm)) {
+        value = { ...value, ...effect.value };
+      }
+    }
+    return value;
+  },
+});
 
 /** searchPanelExtension adds the search state with the custom panel. */
 export function searchPanelExtension(): Extension {
-  return search({ top: true, createPanel: createPanel });
+  return [searchFormField, search({ top: true, createPanel: createPanel })];
+}
+
+/**
+ * unescapeExtended interprets the escapes extended mode supports: \t,
+ * \n, \r, \f, \v, \0, \\, \xHH, \uHHHH and \u{...}. Unknown escapes stay
+ * as typed so a misspelled escape cannot silently change the query.
+ */
+function unescapeExtended(input: string): string {
+  let out = "";
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i]!;
+    if (ch !== "\\" || i + 1 >= input.length) {
+      out += ch;
+      continue;
+    }
+    const next = input[++i]!;
+    switch (next) {
+      case "n":
+        out += "\n";
+        break;
+      case "r":
+        out += "\r";
+        break;
+      case "t":
+        out += "\t";
+        break;
+      case "f":
+        out += "\f";
+        break;
+      case "v":
+        out += "\v";
+        break;
+      case "0":
+        out += "\0";
+        break;
+      case "\\":
+        out += "\\";
+        break;
+      case "x": {
+        const hex = input.slice(i + 1, i + 3);
+        if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+          out += String.fromCharCode(Number.parseInt(hex, 16));
+          i += 2;
+        } else {
+          out += "\\x";
+        }
+        break;
+      }
+      case "u": {
+        if (input[i + 1] === "{") {
+          const end = input.indexOf("}", i + 2);
+          const hex = end > i + 2 ? input.slice(i + 2, end) : "";
+          if (end > 0 && /^[0-9a-fA-F]{1,6}$/.test(hex)) {
+            const code = Number.parseInt(hex, 16);
+            if (code <= 0x10ffff) {
+              out += String.fromCodePoint(code);
+              i = end;
+              break;
+            }
+          }
+          out += "\\u";
+          break;
+        }
+        const hex = input.slice(i + 1, i + 5);
+        if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+          out += String.fromCharCode(Number.parseInt(hex, 16));
+          i += 4;
+        } else {
+          out += "\\u";
+        }
+        break;
+      }
+      default:
+        out += `\\${next}`;
+    }
+  }
+  return out;
+}
+
+/** buildQuery turns the raw form and modes into a CodeMirror query. */
+function buildQuery(form: { search: string; replace: string }, flags: SearchFlags): SearchQuery {
+  const extended = flags.extended;
+  const search = extended ? unescapeExtended(form.search) : form.search;
+  const replace = extended ? unescapeExtended(form.replace) : form.replace;
+  return new SearchQuery({
+    search,
+    replace,
+    caseSensitive: flags.caseSensitive,
+    regexp: flags.regexp,
+    // Escapes are interpreted only by extended mode; literal keeps
+    // CodeMirror from unquoting plain and regexp fields behind our back.
+    literal: true,
+    wholeWord: false,
+  });
 }
 
 function createPanel(view: EditorView): Panel {
-  // The query survives close and reopen in the editor state; seed the
-  // fields and toggles from it.
+  // The raw fields survive close and reopen in the editor state; seed
+  // the inputs and toggles from them and from the active query.
   const query = getSearchQuery(view.state);
-  const flags: Record<Options, boolean> = {
+  const form = view.state.field(searchFormField);
+  const rawSearch = form.initialized ? form.search : query.search;
+  const rawReplace = form.initialized ? form.replace : query.replace;
+  const flags: SearchFlags = {
     caseSensitive: query.caseSensitive,
-    wholeWord: query.wholeWord,
     regexp: query.regexp,
+    extended: form.extended,
   };
 
   const find = document.createElement("input");
@@ -48,15 +186,16 @@ function createPanel(view: EditorView): Panel {
   find.setAttribute("aria-label", "Find");
   // openSearchPanel focuses and selects the [main-field] element.
   find.setAttribute("main-field", "true");
-  find.value = query.search;
+  find.value = rawSearch;
 
   const replace = document.createElement("input");
   replace.type = "text";
   replace.className = "search-replace";
   replace.placeholder = "Replace";
   replace.setAttribute("aria-label", "Replace");
-  replace.value = query.replace;
+  replace.value = rawReplace;
 
+  const toggles = new Map<Options, HTMLButtonElement>();
   const toggle = (option: Options, label: string, title: string): HTMLButtonElement => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -64,14 +203,26 @@ function createPanel(view: EditorView): Panel {
     btn.className = "search-btn search-toggle";
     btn.title = title;
     btn.setAttribute("aria-label", title);
+    btn.setAttribute("aria-pressed", String(flags[option]));
     btn.classList.toggle("active", flags[option]);
     btn.addEventListener("click", () => {
-      flags[option] = !flags[option];
-      btn.classList.toggle("active", flags[option]);
+      const next = !flags[option];
+      flags[option] = next;
+      if (next && option === "regexp") flags.extended = false;
+      if (next && option === "extended") flags.regexp = false;
+      syncToggles();
       commit();
       find.focus();
     });
+    toggles.set(option, btn);
     return btn;
+  };
+
+  const syncToggles = (): void => {
+    for (const [option, btn] of toggles) {
+      btn.classList.toggle("active", flags[option]);
+      btn.setAttribute("aria-pressed", String(flags[option]));
+    }
   };
 
   const count = document.createElement("span");
@@ -107,7 +258,7 @@ function createPanel(view: EditorView): Panel {
   findRow.append(
     find,
     toggle("caseSensitive", "Aa", "Match case"),
-    toggle("wholeWord", "ab", "Match whole word"),
+    toggle("extended", "\\n", "Extended search (\\t, \\n, …)"),
     toggle("regexp", ".*", "Use regular expression"),
     count,
     prev,
@@ -121,18 +272,18 @@ function createPanel(view: EditorView): Panel {
 
   dom.append(findRow, replaceRow);
 
-  /** commit sends the fields and toggles to the editor state. */
+  /** commit sends the raw fields and toggles to the editor state. */
   function commit(): void {
     view.dispatch({
-      effects: setSearchQuery.of(
-        new SearchQuery({
+      effects: [
+        setSearchForm.of({
           search: find.value,
           replace: replace.value,
-          caseSensitive: flags.caseSensitive,
-          wholeWord: flags.wholeWord,
-          regexp: flags.regexp,
+          extended: flags.extended,
+          initialized: true,
         }),
-      ),
+        setSearchQuery.of(buildQuery({ search: find.value, replace: replace.value }, flags)),
+      ],
     });
   }
 
@@ -175,11 +326,19 @@ function createPanel(view: EditorView): Panel {
   }
 
   function updateCount(rescan: boolean): void {
-    if (!lastQuery.search || !lastQuery.valid) {
+    if (!lastQuery.search) {
       matchStarts = [];
       count.textContent = "";
+      count.classList.remove("invalid");
       return;
     }
+    if (!lastQuery.valid) {
+      matchStarts = [];
+      count.textContent = "Invalid";
+      count.classList.add("invalid");
+      return;
+    }
+    count.classList.remove("invalid");
     if (rescan) scanMatches();
     const head = view.state.selection.main.head;
     let before = 0;
