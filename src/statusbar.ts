@@ -37,7 +37,7 @@ let wordsLabel: HTMLElement;
 
 let shownTabId = 0;
 let shownMode = mode;
-let refresh = 0;
+let refreshTimer = 0;
 // analyzedDoc is the document the stats on display belong to; while it
 // matches the active doc, no further refresh is needed.
 let analyzedDoc: Text | undefined;
@@ -93,13 +93,13 @@ function scheduleSync(): void {
   const tab = activeTab();
   if (!tab || tab.id !== shownTabId || mode !== shownMode) {
     closeMenu();
-    window.clearTimeout(refresh);
+    window.clearTimeout(refreshTimer);
     refreshNow();
     return;
   }
   if (tab.state.doc === analyzedDoc) return;
-  window.clearTimeout(refresh);
-  refresh = window.setTimeout(refreshNow, 250);
+  window.clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(refreshNow, 250);
 }
 
 function refreshNow(): void {
