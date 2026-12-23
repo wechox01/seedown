@@ -508,22 +508,6 @@ body {
   font-weight: 550;
 }
 
-.landing-hint {
-  margin: 18px 0 0;
-  font-size: var(--ui-font-size);
-}
-
-.landing-hint kbd {
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--card);
-  color: var(--muted);
-  font-family: inherit;
-  font-size: calc(var(--ui-font-size) - 1px);
-}
-
 /* ---- Buttons ---- */
 
 .btn {
