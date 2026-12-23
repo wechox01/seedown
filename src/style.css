@@ -524,10 +524,6 @@ body {
   font-size: calc(var(--ui-font-size) - 1px);
 }
 
-.muted {
-  color: var(--muted);
-}
-
 /* ---- Buttons ---- */
 
 .btn {
@@ -999,8 +995,7 @@ body {
   line-height: 1.6;
 }
 
-.markdown-body pre code,
-.markdown-body pre code.hljs {
+.markdown-body pre code {
   display: block;
   background: none;
   padding: 0;
