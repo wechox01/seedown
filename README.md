@@ -28,6 +28,9 @@ Windows, Linux and macOS.
   drag and arrow-key panning, and Escape or a backdrop click closes it.
 - Editor navigation: Ctrl+click (Cmd+click on macOS) on a Markdown link,
   image or footnote follows the same target as clicking it in the preview.
+- Editor formula preview: while the cursor is inside inline or display
+  math, a floating popover shows the KaTeX rendering and updates as the
+  formula is edited. KaTeX loads on demand.
 - Outline sidebar: the document's headings, with a click to jump and an
   entry tracking the current position; toggle it from the title bar or a
   shortcut.

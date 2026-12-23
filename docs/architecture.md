@@ -103,6 +103,15 @@ they show. The modules are:
   blocks a border frame, while inline code gets the preview's background
   pill; the selection layer uses the same CSS variable as the preview's
   `::selection` highlight.
+- `math-preview.ts` — when the editor has focus and the cursor is inside
+  an inline or display math node, a non-interactive popover anchored to
+  the formula shows its KaTeX rendering and follows edits, scrolling and
+  window resizing. KaTeX and its stylesheet load through a dynamic import
+  only when a formula preview is first needed; invalid intermediate
+  formulas keep the popover hidden.
+- `math-render.ts` — the shared KaTeX entry point for `preview.ts` and
+  `math-preview.ts`; both reuse the same KaTeX chunk and stylesheet on
+  demand.
 - `tabs.ts` — open, save, save-as and close flows over `FileService`.
   Each tab remembers its encoding and newline; a dirty tab asks before
   closing. `openPendingFiles` drains files the system asked to open and
@@ -189,11 +198,12 @@ sync maps through.
 
 `preview.ts` inserts the returned HTML into the pane and renders its
 math: every `.math-inline` and `.math-block` element carries the
-HTML-escaped math source as its text, and KaTeX renders it back into
-the element, keeping the source text when a formula cannot be parsed.
-The whole preview stack is a dynamic import, keeping it out of the
-startup bundle; the outline learns about each completed render through
-`onPreviewRendered`.
+HTML-escaped math source as its text, and `math-render.ts` uses KaTeX
+to render it back into the element, keeping the source text when a
+formula cannot be parsed. The whole preview stack is a dynamic import,
+keeping it out of the startup bundle; KaTeX and its stylesheet live in
+their own on-demand chunk shared with the editor's formula preview. The
+outline learns about each completed render through `onPreviewRendered`.
 
 The build serves only KaTeX's woff2 fonts. A small Vite plugin strips
 the woff and ttf fallback sources from KaTeX's stylesheet before the

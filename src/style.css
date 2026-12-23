@@ -779,6 +779,33 @@ body {
   border: 1px solid var(--border);
 }
 
+/* ---- Editor formula preview ---- */
+
+.math-preview {
+  position: fixed;
+  z-index: 95;
+  max-width: min(720px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+  font-size: 15px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.math-preview[hidden] {
+  display: none;
+}
+
+.math-preview .katex-display {
+  margin: 0.2em 0;
+}
+
 /* ---- Preview ---- */
 
 #preview {

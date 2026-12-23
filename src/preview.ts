@@ -4,9 +4,8 @@
 // and the outline); this module inserts the HTML into the pane and
 // renders the math elements with KaTeX.
 
-import katex from "katex";
-import "katex/dist/katex.min.css";
 import { DocumentService } from "./mygo";
+import { renderMathElement } from "./math-render";
 import { attachPreviewEvents } from "./preview-events";
 
 /**
@@ -37,11 +36,7 @@ export async function renderPreview(
 function renderMath(root: HTMLElement): void {
   for (const el of root.querySelectorAll<HTMLElement>(".math-inline, .math-block")) {
     const tex = el.textContent ?? "";
-    try {
-      katex.render(tex, el, {
-        displayMode: el.classList.contains("math-block"),
-      });
-    } catch {
+    if (!renderMathElement(el, tex, el.classList.contains("math-block"))) {
       el.textContent = tex;
     }
   }

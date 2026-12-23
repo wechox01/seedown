@@ -34,6 +34,7 @@ import { Tag, tags } from "@lezer/highlight";
 import { activeTab, mode, notify, type Tab } from "./state";
 import { searchPanelExtension } from "./search";
 import { editorActions } from "./editor-actions";
+import { mathPreviewExtension } from "./math-preview";
 
 let view: EditorView | undefined;
 
@@ -309,6 +310,7 @@ const extensions = [
   editorMarkdown,
   blockLinePlugin,
   editorActions(),
+  mathPreviewExtension(),
   keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
   EditorView.updateListener.of(onUpdate),
 ];
