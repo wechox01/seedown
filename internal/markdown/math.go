@@ -91,7 +91,8 @@ func (mathBlockParser) Open(_ gast.Node, reader text.Reader, pc parser.Context) 
 	rest := bytes.TrimRight(line[pos+2:], " \t\r\n")
 	start := segment.Start - segment.Padding + pos + 2
 	node := newMathBlock()
-	if bytes.HasSuffix(rest, []byte("$$")) {
+	if bytes.HasSuffix(rest, []byte("$$")) &&
+		backslashRun(rest[:len(rest)-2])%2 == 0 {
 		// One line holds the whole block: $$ x $$.
 		node.Lines().Append(text.NewSegment(start, start+len(rest)-2))
 		node.singleLine = true
@@ -115,7 +116,8 @@ func (mathBlockParser) Continue(node gast.Node, reader text.Reader, _ parser.Con
 	}
 	line, segment := reader.PeekLine()
 	trimmed := bytes.TrimRight(line, " \t\r\n")
-	if bytes.HasSuffix(trimmed, []byte("$$")) {
+	if bytes.HasSuffix(trimmed, []byte("$$")) &&
+		backslashRun(trimmed[:len(trimmed)-2])%2 == 0 {
 		bodyLen := len(trimmed) - 2
 		if len(bytes.TrimSpace(trimmed[:bodyLen])) == 0 {
 			n.closeStandalone = true
@@ -155,7 +157,9 @@ func (mathBlockParser) CanAcceptIndentedLine() bool { return false }
 
 // mathInlineParser parses $…$ spans on one line. The opening $ must not
 // be followed by whitespace and the closing $ must not be preceded by
-// it, so prices like "$5 and $10" stay text.
+// it, so prices like "$5 and $10" stay text. A backslash-escaped $, as
+// in \$, is literal math text: goldmark does not run this parser on an
+// escaped opening $, and the parser skips an escaped closing one.
 type mathInlineParser struct{}
 
 func (mathInlineParser) Trigger() []byte { return []byte{'$'} }
@@ -168,7 +172,7 @@ func (mathInlineParser) Parse(_ gast.Node, block text.Reader, _ parser.Context) 
 	if line[1] == ' ' || line[1] == '\t' {
 		return nil
 	}
-	end := bytes.IndexByte(line[1:], '$')
+	end := indexUnescapedDollar(line[1:])
 	if end < 1 {
 		return nil
 	}
@@ -178,6 +182,30 @@ func (mathInlineParser) Parse(_ gast.Node, block text.Reader, _ parser.Context) 
 	}
 	block.Advance(end + 2)
 	return newMathInline(content)
+}
+
+// indexUnescapedDollar returns the offset of the first '$' in s that no
+// backslash escapes, -1 when there is none. A dollar preceded by an odd
+// number of backslashes belongs to the math source, as in \$.
+func indexUnescapedDollar(s []byte) int {
+	for i := 0; i < len(s); i++ {
+		if s[i] != '$' {
+			continue
+		}
+		if backslashRun(s[:i])%2 == 0 {
+			return i
+		}
+	}
+	return -1
+}
+
+// backslashRun returns the length of the run of backslashes ending s.
+func backslashRun(s []byte) int {
+	n := 0
+	for n < len(s) && s[len(s)-1-n] == '\\' {
+		n++
+	}
+	return n
 }
 
 // mathRenderer outputs the math elements the frontend's katex step

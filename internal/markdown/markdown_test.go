@@ -127,6 +127,22 @@ func TestRenderSourceLineAnchors(t *testing.T) {
 			},
 		},
 		{
+			name: "escaped closing delimiters stay in a math block's source",
+			doc:  "$$a\\$$\nb\n$$\n\nafter\n",
+			want: []string{
+				`<div class="math-block" data-src-line="1">a\$$` + "\n" + `b` + "\n" + `</div>`,
+				`<p data-src-line="5">after</p>`,
+			},
+		},
+		{
+			name: "an escaped closing delimiter does not end a one-line block",
+			doc:  "$$ a\\$$\nlater\n$$\n\nafter\n",
+			want: []string{
+				`<div class="math-block" data-src-line="1"> a\$$` + "\n" + `later` + "\n" + `</div>`,
+				`<p data-src-line="5">after</p>`,
+			},
+		},
+		{
 			name: "setext heading anchors on its text line",
 			doc:  "Title\n=====\n",
 			want: []string{`<h1 data-src-line="1" data-line="1">Title</h1>`},
@@ -237,6 +253,16 @@ func TestRenderMath(t *testing.T) {
 			want: `<span class="math-inline">e^{i\pi}+1=0</span>`,
 		},
 		{
+			name: "inline math keeps an escaped dollar in its source",
+			doc:  `price: $a \$5 + b$ end` + "\n",
+			want: `<span class="math-inline">a \$5 + b</span>`,
+		},
+		{
+			name: "an escaped backslash does not escape the closing dollar",
+			doc:  `set: $a \\$ b$ end` + "\n",
+			want: `<span class="math-inline">a \\</span>`,
+		},
+		{
 			name: "single line block",
 			doc:  "$$ a+b $$\n",
 			want: `<div class="math-block" data-src-line="1"> a+b </div>`,
@@ -296,6 +322,16 @@ func TestRenderMathIsolation(t *testing.T) {
 		{
 			name:   "prices stay text",
 			doc:    "costs $5 and $10 each\n",
+			absent: "math-inline",
+		},
+		{
+			name:   "an escaped dollar opens no math",
+			doc:    `costs \$5 and \$10 each` + "\n",
+			absent: "math-inline",
+		},
+		{
+			name:   "an escaped closing dollar closes no math",
+			doc:    `value $a\$ stays text` + "\n",
 			absent: "math-inline",
 		},
 	}
