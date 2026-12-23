@@ -65,6 +65,9 @@ func (DocumentService) Render(content, docPath string) (string, error) {
 // parseHeadings returns the headings of a Markdown document in document
 // order. Fenced and indented code is skipped, ATX headings need a space
 // after the hashes and a setext underline marks the paragraph above it.
+// The parse is a heuristic: container blocks are not tracked, so a
+// setext underline inside a blockquote or list item counts as a heading
+// for the document, as does the text above it.
 //
 // Lines are walked by byte offset — \r\n, \n and \r all terminate a
 // line — so the document is never copied or split into lines.

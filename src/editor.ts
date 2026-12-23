@@ -52,7 +52,8 @@ export function getEditorView(): EditorView | undefined {
 type ActivityListener = () => void;
 const activityListeners = new Set<ActivityListener>();
 
-/** onEditorActivity calls fn after every editor update and unsubscribes on call. */
+/** onEditorActivity calls fn after every editor update and returns an
+ * unsubscribe. */
 export function onEditorActivity(fn: ActivityListener): () => void {
   activityListeners.add(fn);
   return () => activityListeners.delete(fn);
