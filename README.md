@@ -21,19 +21,32 @@ Windows, Linux and macOS.
   and dangerous URLs. Switching between editing and previewing keeps
   the same part of the document in view. The preview stack loads on the
   first preview, so editing starts light.
+- Preview interaction: web links open in the system browser, footnote
+  references jump within the preview, and hovering shows a link's URL,
+  an image's description or a footnote's text. Clicking an image opens a
+  lightbox fitted to the window with wheel, button and keyboard zoom,
+  drag and arrow-key panning, and Escape or a backdrop click closes it.
+- Editor navigation: Ctrl+click (Cmd+click on macOS) on a Markdown link,
+  image or footnote follows the same target as clicking it in the preview.
 - Outline sidebar: the document's headings, with a click to jump and an
   entry tracking the current position; toggle it from the title bar or a
   shortcut.
 - Local images: relative and absolute image paths in the document resolve
   against the document's directory and load through a `seedown-img://`
-  protocol served by the app.
+  protocol served by the app. The editor uses the same resolved URL when
+  an image is opened from source mode.
+- Landing page and file dialog: the app starts on a Seedown landing page
+  with an Open File button; the top bar also has an open button. Both
+  open the system file picker.
 - Status bar: view mode, file path, newline style, encoding, character
   and word counts (CJK characters count per character, ASCII text per
   word).
 - Encodings and newlines: opens and saves UTF-8, UTF-8 BOM and
   GBK/GB18030 files with CRLF, LF or CR newlines, per file.
-- Find and replace: case, whole-word and regular-expression matching,
-  replace one or all, with a match counter.
+- Find and replace: case, extended and regular-expression matching,
+  replace one or all, with a match counter. Extended mode interprets
+  escapes such as `\t` and `\n` and is mutually exclusive with regular
+  expressions.
 - Settings: editor and preview fonts (picked from installed system
   fonts or typed freely), editor size and default newline for new files,
   applied and persisted at once. Preview code keeps the editor font and
@@ -53,6 +66,7 @@ Windows, Linux and macOS.
 | Ctrl+F | Find |
 | Ctrl+H | Find and replace |
 | Ctrl+, | Settings |
+| Ctrl+Click | In the editor: follow a link, image or footnote target |
 
 On macOS the shortcuts use Cmd instead of Ctrl.
 

@@ -42,6 +42,10 @@ struct that `main.go` registers with `mygo.Bind`:
   user font directories with a pure-Go SFNT name reader. The list is
   cached for the process lifetime, so newly installed fonts appear after
   a restart.
+- `internal/links` — `LinkService` with `open`, validating that the URL
+  is an absolute `http`, `https` or `mailto` link before handing it to
+  MyGo's `Shell.OpenExternal`, so the frontend opens web links in the
+  system browser without exposing other schemes.
 - `internal/appstate` — `AppStateService`, the one bit of shared state
   between the halves: whether unsaved tabs exist, used by the window
   close guard, plus `closeWindow` for the frontend to close for real.
@@ -72,10 +76,12 @@ focuses the main window, and `OnOpenFile` receives the files.
 `OnOpenFile` calls `fileio.AddPending`, which queues the path and
 broadcasts the `open-files` event. The page subscribes to the event and
 calls `openPendingFiles`, which drains the queue with `takePending` and
-reads each path into a tab. At startup it drains once before adding the
-welcome tab, so a launch with a file opens that file instead of the tour.
-The queue is the source of truth: an event emitted before the page is
-ready is harmless because the path stays queued.
+reads each path into a tab. At startup it drains once before showing the
+landing page, so a launch with a file opens that file instead of an empty
+window. The queue is the source of truth: an event emitted before the
+page is ready is harmless because the path stays queued. The landing
+page's Open File button and the top bar's open button call
+`FileService.Open`, which opens the system file picker.
 
 ## Frontend modules
 
@@ -103,6 +109,25 @@ they show. The modules are:
 - `preview.ts` — the render pipeline (below). The preview module is
   imported on the first preview, so startup loads only the editor and
   shell.
+- `preview-events.ts` — click and hover behavior for the rendered
+  document: image clicks open `lightbox.ts`, web links go through
+  `links.ts` to the system browser, in-page anchors such as footnote
+  references scroll within the preview and never navigate the webview,
+  and hover shows `tooltip.ts` with the link URL, image description or
+  footnote text.
+- `lightbox.ts` — the image viewer overlay: fits the image to the window,
+  zooms around the pointer with the wheel, buttons or `+`/`-`/`0`, pans
+  by dragging or with the arrow keys, and closes on Escape or a click on
+  the backdrop.
+- `links.ts` — recognizes web link schemes and calls
+  `LinkService.Open`, reporting failures with the error dialog.
+- `tooltip.ts` — one shared pointer-following tooltip for preview hover
+  targets, clamped inside the window.
+- `editor-actions.ts` — Ctrl+click (Cmd+click on macOS) in the
+  CodeMirror view reads the Markdown syntax tree to open links and
+  images and scans footnote references and definitions to jump between
+  them. Images resolve through `DocumentService.ImageURL`, matching what
+  the preview loads.
 - `scrollsync.ts` — keeps the editor and the preview at the same part of
   the document across mode switches. Both directions map positions
   through the preview blocks' `data-src-line` attributes (below): the
@@ -123,9 +148,13 @@ they show. The modules are:
   changed document.
 - `search.ts` — the find-and-replace panel. It uses
   `@codemirror/search`'s query, highlight and replace commands but
-  replaces the default panel UI with its own DOM. The panel focuses the
-  replace field on demand through the active panel DOM, so it follows
-  per-tab search state.
+  replaces the default panel UI with its own DOM. Case sensitive,
+  extended and regexp toggles sit in one row; there is no whole-word
+  toggle. Extended mode interprets escapes such as `\t`, `\n`, `\r`,
+  `\xHH` and `\uHHHH`, and is mutually exclusive with regexp mode. A
+  per-tab `StateField` keeps the raw fields and extended flag across close
+  and reopen, and the panel focuses the replace field on demand through
+  the active panel DOM.
 - `settings.ts` — the single owner of the preferences: load at startup,
   `updateSettings(patch)` applies at once and persists. Persistence is
   serialized one write at a time so out-of-order saves cannot leave an
@@ -133,13 +162,14 @@ they show. The modules are:
 - `settings-ui.ts`, `modal.ts` — the settings dialog and the
   promise-based dialogs for unsaved changes and errors; both restore
   focus to the element they came from when they close.
-- `ui.ts` — the app shell: tab bar, mode switch, which pane shows, and
+- `ui.ts` — the app shell: tab bar, open and new buttons, mode switch,
+  which pane shows, the Seedown landing page when no tab is open, and
   the lazy preview. It skips tab bar rebuilds and preview renders whose
   inputs did not change, and publishes `onPreviewRendered` for the
   outline.
 
 `main.ts` subscribes to `events.openFiles` and drains pending files at
-startup, adding the welcome tab only when none opened. Keyboard shortcuts
+startup, leaving the landing page when none opened. Keyboard shortcuts
 are one `keydown` listener on `window` in `main.ts`; an open modal takes
 the keys first.
 
@@ -186,7 +216,9 @@ Windows drive letters, drive-relative leading slashes, `file://` URLs
 and UNC shares. The resolved path must be absolute without a `..`
 element, restricted to bitmap extensions (SVG is refused as a script
 risk) that exist as regular files, and is served with
-`http.ServeContent` for Range support.
+`http.ServeContent` for Range support. `DocumentService.ImageURL` exposes
+the same rewriting to editor-mode image clicks, so the lightbox resolves
+local paths exactly like the preview.
 
 ## Settings persistence
 
