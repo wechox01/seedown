@@ -75,6 +75,32 @@ export async function openFiles(): Promise<void> {
   for (const file of files) addOpenedFile(file);
 }
 
+/** openPaths reads each path and opens it in a new tab. */
+async function openPaths(paths: string[]): Promise<void> {
+  const results = await Promise.allSettled(
+    paths.map((path) => FileService.read(path)),
+  );
+  for (const result of results) {
+    if (result.status === "fulfilled") {
+      addOpenedFile(result.value);
+    } else {
+      await alertError("Open Failed", String(result.reason));
+    }
+  }
+}
+
+/** isMarkdownPath reports whether path has a Markdown extension. */
+function isMarkdownPath(path: string): boolean {
+  const lower = path.toLowerCase();
+  return lower.endsWith(".md") || lower.endsWith(".markdown");
+}
+
+/** openDroppedFiles opens Markdown paths dropped onto the window. */
+export async function openDroppedFiles(paths: string[]): Promise<void> {
+  const markdown = paths.filter(isMarkdownPath);
+  if (markdown.length) await openPaths(markdown);
+}
+
 /** openPendingFiles opens the files the system asked the app to open. */
 export async function openPendingFiles(): Promise<void> {
   let paths: string[];
@@ -84,17 +110,7 @@ export async function openPendingFiles(): Promise<void> {
     await alertError("Open Failed", String(err));
     return;
   }
-  const results = await Promise.allSettled(
-    paths.map((path) => FileService.read(path)),
-  );
-  for (let i = 0; i < results.length; i++) {
-    const result = results[i]!;
-    if (result.status === "fulfilled") {
-      addOpenedFile(result.value);
-    } else {
-      await alertError("Open Failed", String(result.reason));
-    }
-  }
+  await openPaths(paths);
 }
 
 /** saveTab writes the tab's content with its encoding and newline. */

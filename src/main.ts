@@ -2,6 +2,7 @@
 // wires the keyboard shortcuts and the quit confirmation.
 
 import { AppStateService, events } from "./mygo";
+import { onFileDrop } from "mygo-runtime";
 import { activeTab, mode, notify, onChange, setMode, tabs } from "./state";
 import { initEditor } from "./editor";
 import { openSearch } from "./search";
@@ -12,6 +13,7 @@ import { loadSettings } from "./settings";
 import {
   closeActiveTab,
   newTab,
+  openDroppedFiles,
   openFiles,
   openPendingFiles,
   saveActiveTab,
@@ -43,6 +45,7 @@ initStatusbar();
 // Files the system opens from the file manager, the command line or a
 // second launch arrive through the backend's pending queue.
 events.openFiles.on(() => void openPendingFiles());
+onFileDrop(({ paths }) => void openDroppedFiles(paths));
 // Open the files the app was started with; otherwise keep the landing page.
 await openPendingFiles();
 

@@ -12,7 +12,8 @@ Windows, Linux and macOS.
   history and scroll position; unsaved tabs are marked with a dot and ask
   before closing.
 - Opens files from the file manager's "Open with" menu, the command line
-  and later launches into the running window.
+  and later launches into the running window. Dragging Markdown files
+  from the file manager onto the window opens each in a new tab.
 - CodeMirror 6 editor with line numbers, line wrapping, Markdown syntax
   highlighting and undo/redo.
 - Live preview: CommonMark rendering with tables, task lists, footnotes,

@@ -84,6 +84,14 @@ page is ready is harmless because the path stays queued. The landing
 page's Open File button and the top bar's open button call
 `FileService.Open`, which opens the system file picker.
 
+Files dragged from the file manager onto the window arrive through
+MyGo's runtime `onFileDrop` event, which carries their paths. `main.ts`
+passes them to `openDroppedFiles`, which keeps only `.md` and
+`.markdown` paths (case-insensitive) and reads each into a new tab with
+`FileService.Read`, so externally dropped files get the same encoding
+and newline detection as any other open path. Other file types are
+ignored.
+
 ## Frontend modules
 
 `src/` has no UI framework. A hand-written store (`state.ts`) holds the
@@ -115,7 +123,8 @@ they show. The modules are:
 - `tabs.ts` — open, save, save-as and close flows over `FileService`.
   Each tab remembers its encoding and newline; a dirty tab asks before
   closing. `openPendingFiles` drains files the system asked to open and
-  reads each into a tab.
+  reads each into a tab, while `openDroppedFiles` filters externally
+  dropped paths to Markdown files and opens each in a new tab.
 - `preview.ts` — the render pipeline (below). The preview module is
   imported on the first preview, so startup loads only the editor and
   shell.
