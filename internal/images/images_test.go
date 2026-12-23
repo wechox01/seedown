@@ -1,6 +1,7 @@
 package images
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -85,6 +86,16 @@ func TestServe(t *testing.T) {
 				t.Errorf("Serve(%q) = %d, want %d", u, rec.Code, tt.code)
 			}
 		})
+	}
+}
+
+func TestServeRejectsNonGet(t *testing.T) {
+	for _, method := range []string{"POST", "PUT", "DELETE", "HEAD"} {
+		rec := httptest.NewRecorder()
+		Serve(rec, httptest.NewRequest(method, serveURL("", "pic.png"), nil))
+		if rec.Code != http.StatusMethodNotAllowed {
+			t.Errorf("Serve with %s = %d, want %d", method, rec.Code, http.StatusMethodNotAllowed)
+		}
 	}
 }
 

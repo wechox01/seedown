@@ -35,6 +35,10 @@ func Register() error {
 // whose extension is a raster image one, so the preview cannot pull
 // arbitrary files such as keys or run script-bearing documents.
 func Serve(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "an image request must be a GET", http.StatusMethodNotAllowed)
+		return
+	}
 	query := r.URL.Query()
 	src := query.Get("src")
 	if src == "" {
