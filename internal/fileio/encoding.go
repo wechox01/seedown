@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/text/encoding/simplifiedchinese"
+	"golang.org/x/text/encoding/unicode"
 )
 
 // Encoding is a text encoding Seedown reads and writes.
@@ -24,6 +25,10 @@ const (
 	// EncodingGBK is the GBK extension of GB2312, also known as Code
 	// Page 936.
 	EncodingGBK Encoding = "gbk"
+	// EncodingUTF16LE is UTF-16 little endian with a byte order mark.
+	EncodingUTF16LE Encoding = "utf-16le"
+	// EncodingUTF16BE is UTF-16 big endian with a byte order mark.
+	EncodingUTF16BE Encoding = "utf-16be"
 )
 
 // ErrUnknownEncoding reports an encoding Seedown does not handle.
@@ -32,17 +37,30 @@ var ErrUnknownEncoding = errors.New("unknown encoding")
 // BOM is the UTF-8 byte order mark.
 var BOM = []byte{0xEF, 0xBB, 0xBF}
 
+// BOMUTF16LE and BOMUTF16BE are the UTF-16 byte order marks.
+var (
+	BOMUTF16LE = []byte{0xFF, 0xFE}
+	BOMUTF16BE = []byte{0xFE, 0xFF}
+)
+
 // HasBOM reports whether data starts with the UTF-8 byte order mark.
 func HasBOM(data []byte) bool {
 	return bytes.HasPrefix(data, BOM)
 }
 
 // Detect returns the encoding data is most likely written in: UTF-8 when it
-// starts with a byte order mark or is valid UTF-8, GB18030 when decoding and
-// re-encoding with it restores the original bytes, and UTF-8 as the fallback.
+// starts with a byte order mark or is valid UTF-8, UTF-16 when it starts
+// with a UTF-16 byte order mark, GB18030 when decoding and re-encoding with
+// it restores the original bytes, and UTF-8 as the fallback.
 func Detect(data []byte) Encoding {
 	if HasBOM(data) {
 		return EncodingUTF8BOM
+	}
+	if bytes.HasPrefix(data, BOMUTF16LE) {
+		return EncodingUTF16LE
+	}
+	if bytes.HasPrefix(data, BOMUTF16BE) {
+		return EncodingUTF16BE
 	}
 	if utf8.Valid(data) {
 		return EncodingUTF8
@@ -83,6 +101,18 @@ func Decode(data []byte, enc Encoding) (string, error) {
 			return "", fmt.Errorf("decode gbk: %w", err)
 		}
 		return string(text), nil
+	case EncodingUTF16LE:
+		text, err := unicode.UTF16(unicode.LittleEndian, unicode.UseBOM).NewDecoder().Bytes(data)
+		if err != nil {
+			return "", fmt.Errorf("decode utf-16le: %w", err)
+		}
+		return string(text), nil
+	case EncodingUTF16BE:
+		text, err := unicode.UTF16(unicode.BigEndian, unicode.UseBOM).NewDecoder().Bytes(data)
+		if err != nil {
+			return "", fmt.Errorf("decode utf-16be: %w", err)
+		}
+		return string(text), nil
 	default:
 		return "", fmt.Errorf("%w: %q", ErrUnknownEncoding, enc)
 	}
@@ -110,6 +140,18 @@ func Encode(text string, enc Encoding) ([]byte, error) {
 		encoded, err := simplifiedchinese.GBK.NewEncoder().String(text)
 		if err != nil {
 			return nil, fmt.Errorf("encode gbk: %w", err)
+		}
+		return []byte(encoded), nil
+	case EncodingUTF16LE:
+		encoded, err := unicode.UTF16(unicode.LittleEndian, unicode.UseBOM).NewEncoder().String(text)
+		if err != nil {
+			return nil, fmt.Errorf("encode utf-16le: %w", err)
+		}
+		return []byte(encoded), nil
+	case EncodingUTF16BE:
+		encoded, err := unicode.UTF16(unicode.BigEndian, unicode.UseBOM).NewEncoder().String(text)
+		if err != nil {
+			return nil, fmt.Errorf("encode utf-16be: %w", err)
 		}
 		return []byte(encoded), nil
 	default:

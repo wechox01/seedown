@@ -18,7 +18,9 @@ func TestDetect(t *testing.T) {
 		{"utf-8 chinese", []byte("你好,世界"), EncodingUTF8},
 		{"gbk chinese", []byte{0xC4, 0xE3, 0xBA, 0xC3}, EncodingGB18030}, // "你好" in GBK
 		{"gb18030 four byte", []byte{0x81, 0x30, 0x81, 0x30}, EncodingGB18030},
-		{"invalid bytes", []byte{0xFF, 0xFE, 0x00, 0x00}, EncodingUTF8},
+		{"invalid bytes", []byte{0xFF, 0xFB, 0x00}, EncodingUTF8},
+		{"utf-16le bom", append([]byte{0xFF, 0xFE}, "你好"...), EncodingUTF16LE},
+		{"utf-16be bom", append([]byte{0xFE, 0xFF}, "你好"...), EncodingUTF16BE},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,6 +45,10 @@ func TestDecode(t *testing.T) {
 		{"invalid utf-8 replaced", []byte{0xFF, 'a'}, EncodingUTF8, "\uFFFDa", nil},
 		{"gbk", []byte{0xC4, 0xE3, 0xBA, 0xC3}, EncodingGBK, "你好", nil},
 		{"gb18030", []byte{0xC4, 0xE3, 0xBA, 0xC3}, EncodingGB18030, "你好", nil},
+		{"utf-16le strips bom", []byte{0xFF, 0xFE, 0x60, 0x4F, 0x7D, 0x59}, EncodingUTF16LE, "你好", nil},
+		{"utf-16be strips bom", []byte{0xFE, 0xFF, 0x4F, 0x60, 0x59, 0x7D}, EncodingUTF16BE, "你好", nil},
+		{"utf-16le without bom", []byte{0x60, 0x4F}, EncodingUTF16LE, "你", nil},
+		{"utf-16be without bom", []byte{0x4F, 0x60}, EncodingUTF16BE, "你", nil},
 		{"empty encoding is utf-8", []byte("hi"), "", "hi", nil},
 		{"unknown encoding", []byte("hi"), Encoding("koi8-r"), "", ErrUnknownEncoding},
 	}
@@ -72,6 +78,8 @@ func TestEncode(t *testing.T) {
 		{"utf-8 bom prepends mark", "hi", EncodingUTF8BOM, append(append([]byte{}, BOM...), 'h', 'i'), nil},
 		{"gbk", "你好", EncodingGBK, []byte{0xC4, 0xE3, 0xBA, 0xC3}, nil},
 		{"gb18030", "你好", EncodingGB18030, []byte{0xC4, 0xE3, 0xBA, 0xC3}, nil},
+		{"utf-16le prepends bom", "你", EncodingUTF16LE, []byte{0xFF, 0xFE, 0x60, 0x4F}, nil},
+		{"utf-16be prepends bom", "你", EncodingUTF16BE, []byte{0xFE, 0xFF, 0x4F, 0x60}, nil},
 		{"gbk euro sign", "€", EncodingGBK, []byte{0x80}, nil},
 		{"unknown encoding", "hi", Encoding("koi8-r"), nil, ErrUnknownEncoding},
 	}
@@ -110,6 +118,8 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 		{"utf-8 bom", EncodingUTF8BOM, "Hello, 世界!"},
 		{"gb18030", EncodingGB18030, "Hello, 世界! 𠀀 €\n"},
 		{"gbk", EncodingGBK, "Hello, 世界,€"},
+		{"utf-16le", EncodingUTF16LE, "Hello, 世界!\nline 2\r\nline 3"},
+		{"utf-16be", EncodingUTF16BE, "Hello, 世界! 𠀀"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

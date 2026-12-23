@@ -11,12 +11,21 @@ import type { Encoding, Newline } from "./mygo";
 const ENCODING_LABEL: Record<Encoding, string> = {
   "utf-8": "UTF-8",
   "utf-8-bom": "UTF-8 BOM",
+  "utf-16le": "UTF-16 LE",
+  "utf-16be": "UTF-16 BE",
   gb18030: "GB18030",
   gbk: "GBK",
 };
 
 const NEWLINES: Newline[] = ["LF", "CRLF", "CR"];
-const ENCODINGS: Encoding[] = ["utf-8", "utf-8-bom", "gb18030", "gbk"];
+const ENCODINGS: Encoding[] = [
+  "utf-8",
+  "utf-8-bom",
+  "utf-16le",
+  "utf-16be",
+  "gb18030",
+  "gbk",
+];
 
 let bar: HTMLElement;
 let modeLabel: HTMLElement;

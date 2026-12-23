@@ -15,7 +15,7 @@ export interface Analysis {
 }
 
 /** Encoding is a text encoding Seedown reads and writes. */
-export type Encoding = "utf-8" | "utf-8-bom" | "gb18030" | "gbk";
+export type Encoding = "utf-8" | "utf-8-bom" | "gb18030" | "gbk" | "utf-16le" | "utf-16be";
 
 /** Heading is one heading of a Markdown document. */
 export interface Heading {
