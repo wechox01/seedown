@@ -33,6 +33,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { Tag, tags } from "@lezer/highlight";
 import { activeTab, mode, notify, type Tab } from "./state";
 import { searchPanelExtension } from "./search";
+import { editorActions } from "./editor-actions";
 
 let view: EditorView | undefined;
 
@@ -307,6 +308,7 @@ const extensions = [
   EditorView.lineWrapping,
   editorMarkdown,
   blockLinePlugin,
+  editorActions(),
   keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
   EditorView.updateListener.of(onUpdate),
 ];

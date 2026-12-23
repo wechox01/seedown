@@ -44,6 +44,17 @@ func imageURL(docPath, src string) string {
 	return images.Scheme + "://localhost/?" + query
 }
 
+// ImageURL returns the URL the preview loads src from for the document
+// at docPath: local sources are rewritten to the image protocol, remote
+// and data sources pass through, and an empty source stays empty. The
+// editor uses it to open the same image the preview shows.
+func ImageURL(src, docPath string) string {
+	if src == "" || isExternal(src) {
+		return src
+	}
+	return imageURL(docPath, src)
+}
+
 // imageRewriter rewrites the destination of every local image to the
 // seedown-img scheme. Remote and data URLs pass through, and dangerous
 // ones are left for the stock image renderer to strip. The document's

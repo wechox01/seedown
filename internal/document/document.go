@@ -44,6 +44,13 @@ func (DocumentService) Analyze(content string) Analysis {
 	}
 }
 
+// ImageURL returns the URL the preview loads src from for the document at
+// docPath. Local sources are rewritten to the image protocol, remote and
+// data sources pass through, and an empty source stays empty.
+func (DocumentService) ImageURL(src, docPath string) string {
+	return markdown.ImageURL(src, docPath)
+}
+
 // Render renders the Markdown content into the HTML fragment the preview
 // pane shows. docPath is the path of the document the content belongs to,
 // "" when it is untitled; local image sources are rewritten against it.

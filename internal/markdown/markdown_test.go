@@ -183,6 +183,19 @@ func TestRenderImages(t *testing.T) {
 	}
 }
 
+func TestImageURL(t *testing.T) {
+	if got := ImageURL("https://example.com/a.png", "notes/todo.md"); got != "https://example.com/a.png" {
+		t.Errorf("remote image URL = %q, want it unchanged", got)
+	}
+	if got := ImageURL("", "notes/todo.md"); got != "" {
+		t.Errorf("empty image URL = %q, want empty", got)
+	}
+	local := ImageURL("./pics/a.png", "notes/todo.md")
+	if !strings.Contains(local, "doc=notes%2Ftodo.md") || !strings.Contains(local, "src=.%2Fpics%2Fa.png") {
+		t.Errorf("local image URL = %q, want document and source query parameters", local)
+	}
+}
+
 func TestRenderMath(t *testing.T) {
 	tests := []struct {
 		name string
