@@ -46,12 +46,13 @@ func imageURL(docPath, src string) string {
 // imageRewriter rewrites the destination of every local image to the
 // seedown-img scheme, ported from src/images.ts rewriteLocalImages.
 // Remote and data URLs pass through, and dangerous ones are left for
-// the stock image renderer to strip.
-type imageRewriter struct {
-	docPath string
-}
+// the stock image renderer to strip. The document's path comes from
+// the parser context, keeping the transformer stateless and safe for
+// concurrent renders.
+type imageRewriter struct{}
 
-func (r imageRewriter) Transform(doc *gast.Document, _ text.Reader, _ parser.Context) {
+func (imageRewriter) Transform(doc *gast.Document, _ text.Reader, pc parser.Context) {
+	docPath, _ := pc.Get(docPathKey).(string)
 	_ = gast.Walk(doc, func(n gast.Node, entering bool) (gast.WalkStatus, error) {
 		img, ok := n.(*gast.Image)
 		if !ok || !entering {
@@ -59,7 +60,7 @@ func (r imageRewriter) Transform(doc *gast.Document, _ text.Reader, _ parser.Con
 		}
 		src := string(img.Destination)
 		if src != "" && !isExternal(src) {
-			img.Destination = []byte(imageURL(r.docPath, src))
+			img.Destination = []byte(imageURL(docPath, src))
 		}
 		return gast.WalkSkipChildren, nil
 	})

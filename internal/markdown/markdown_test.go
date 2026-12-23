@@ -2,6 +2,7 @@ package markdown
 
 import (
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -12,6 +13,35 @@ func render(t *testing.T, source string) string {
 		t.Fatalf("Render(%q) error: %v", source, err)
 	}
 	return string(out)
+}
+
+func TestRenderConcurrent(t *testing.T) {
+	// The shared goldmark instance is read-only: concurrent renders with
+	// different documents must not interfere.
+	docs := []struct {
+		source, docPath, want string
+	}{
+		{"![](./pics/a.png)", "notes/todo.md", "doc=notes%2Ftodo.md"},
+		{"![](./pics/a.png)", "diary/2026.md", "doc=diary%2F2026.md"},
+		{"# T\n\n---\n", "", `<h1 data-src-line="1" data-line="1">`},
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 64; i++ {
+		tt := docs[i%len(docs)]
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			out, err := Render([]byte(tt.source), tt.docPath)
+			if err != nil {
+				t.Errorf("Render(%q) error: %v", tt.source, err)
+				return
+			}
+			if !strings.Contains(string(out), tt.want) {
+				t.Errorf("Render(%q) as %q misses %q:\n%s", tt.source, tt.docPath, tt.want, out)
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 func TestRenderSourceLineAnchors(t *testing.T) {
@@ -329,6 +359,50 @@ func TestRenderOmitsRawHTML(t *testing.T) {
 	}
 	if !strings.Contains(got, "raw HTML omitted") {
 		t.Errorf("raw HTML omission is not indicated:\n%s", got)
+	}
+}
+
+func TestRenderManyThematicBreaks(t *testing.T) {
+	// Each break must anchor on its own line even when the document has
+	// hundreds of them: the line index is built once per render.
+	var sb strings.Builder
+	const breaks = 200
+	for i := 0; i < breaks; i++ {
+		sb.WriteString("---\n\n")
+	}
+	got := render(t, sb.String())
+	if n := strings.Count(got, `<hr data-src-line="`); n != breaks {
+		t.Errorf("got %d anchored thematic breaks, want %d", n, breaks)
+	}
+	for _, want := range []string{`<hr data-src-line="1">`, `<hr data-src-line="399">`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("Render output misses %q", want)
+		}
+	}
+}
+
+func BenchmarkRenderThematicBreaks(b *testing.B) {
+	source := []byte(strings.Repeat("---\n\n", 1000))
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := Render(source, "notes/todo.md"); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkRenderLargeDocument(b *testing.B) {
+	var sb strings.Builder
+	for i := 0; i < 500; i++ {
+		sb.WriteString("# Heading\n\nParagraph with [a link](https://example.com) and ![](./pics/a.png).\n\n```go\nx := 1\n```\n\n- item one\n- item two\n\n$$\nx + y\n$$\n\n---\n\n")
+	}
+	source := []byte(sb.String())
+	b.ReportAllocs()
+	b.SetBytes(int64(len(source)))
+	for b.Loop() {
+		if _, err := Render(source, "notes/todo.md"); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 

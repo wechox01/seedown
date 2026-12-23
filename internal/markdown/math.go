@@ -119,7 +119,12 @@ func (mathBlockParser) Close(node gast.Node, reader text.Reader, _ parser.Contex
 	n := node.(*mathBlock)
 	source := reader.Source()
 	lines := n.Lines()
-	value := make([]byte, 0, len(source))
+	size := 0
+	for i := range lines.Len() {
+		seg := lines.At(i)
+		size += seg.Len()
+	}
+	value := make([]byte, 0, size)
 	for i := range lines.Len() {
 		seg := lines.At(i)
 		value = append(value, seg.Value(source)...)

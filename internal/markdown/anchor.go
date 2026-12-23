@@ -29,8 +29,8 @@ const (
 // element, so the items carry the marks the spans are measured over.
 type anchors struct{}
 
-func (anchors) Transform(doc *gast.Document, reader text.Reader, _ parser.Context) {
-	li := newLineIndex(reader.Source())
+func (anchors) Transform(doc *gast.Document, reader text.Reader, pc parser.Context) {
+	li := sharedLineIndex(pc, reader.Source())
 	cursor := 1 // scan floor for blocks that leave no traceable line
 	for block := doc.FirstChild(); block != nil; block = block.NextSibling() {
 		line := attrLine(block)
@@ -171,6 +171,18 @@ func closesWithFence(n gast.Node) bool {
 	return ok && !math.singleLine
 }
 
+// sharedLineIndex returns a line index of the source being parsed,
+// building it at most once per parse and sharing it through the parser
+// context with the other parsers and transformers of the render.
+func sharedLineIndex(pc parser.Context, source []byte) lineIndex {
+	if li, ok := pc.Get(lineIndexKey).(lineIndex); ok {
+		return li
+	}
+	li := newLineIndex(source)
+	pc.Set(lineIndexKey, li)
+	return li
+}
+
 // lineIndex maps byte offsets of a source to 1-based line numbers.
 type lineIndex struct {
 	starts []int // offset of each line's first byte
@@ -244,12 +256,12 @@ type breakParser struct{}
 
 func (breakParser) Trigger() []byte { return []byte{'-', '*', '_'} }
 
-func (breakParser) Open(_ gast.Node, reader text.Reader, _ parser.Context) (gast.Node, parser.State) {
+func (breakParser) Open(_ gast.Node, reader text.Reader, pc parser.Context) (gast.Node, parser.State) {
 	line, segment := reader.PeekLine()
 	if isBreakLine(line, reader.LineOffset()) {
-		li := newLineIndex(reader.Source())
 		node := &breakNode{ThematicBreak: *gast.NewThematicBreak()}
-		node.SetAttributeString(srcLineAttr, strconv.Itoa(li.lineOf(segment.Start)))
+		line := sharedLineIndex(pc, reader.Source()).lineOf(segment.Start)
+		node.SetAttributeString(srcLineAttr, strconv.Itoa(line))
 		reader.AdvanceToEOL()
 		return node, parser.NoChildren
 	}

@@ -5,8 +5,10 @@
 // scheme here, and the source line anchors consumed by scroll sync and
 // the outline are stamped during rendering.
 //
-// Render builds a fresh goldmark instance per call; its construction
-// cost is negligible and it sidesteps the instance's concurrency rules.
+// Rendering runs through a single package-level goldmark instance. The
+// instance is read-only after construction — every parser, transformer
+// and renderer registered on it is stateless — so concurrent renders
+// are safe; per-render data travels through the parser context.
 package markdown
 
 import (
@@ -16,7 +18,43 @@ import (
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer"
+	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
+)
+
+// md is the shared goldmark configuration. It carries no per-document
+// state: renders pass docPath and the source's line index through the
+// parser context under the keys below.
+var md = goldmark.New(
+	goldmark.WithExtensions(
+		extension.GFM,
+		extension.Footnote,
+		newMath(),
+	),
+	goldmark.WithParserOptions(
+		parser.WithBlockParsers(
+			util.Prioritized(breakParser{}, breakParserPriority),
+		),
+		parser.WithASTTransformers(
+			util.Prioritized(imageRewriter{}, 100),
+			util.Prioritized(anchors{}, 101),
+			util.Prioritized(taskListStyler{}, 102),
+		),
+	),
+	goldmark.WithRendererOptions(
+		renderer.WithNodeRenderers(
+			util.Prioritized(codeRenderer{}, 100),
+			util.Prioritized(mathRenderer{}, 101),
+			util.Prioritized(taskRenderer{}, 102),
+			util.Prioritized(footnoteListRenderer{}, 103),
+		),
+	),
+)
+
+// Parser context keys of the per-render values.
+var (
+	docPathKey   = parser.NewContextKey() // path of the document being rendered
+	lineIndexKey = parser.NewContextKey() // lineIndex of the source being parsed
 )
 
 // Render renders the Markdown source into the HTML fragment shown by
@@ -28,33 +66,12 @@ import (
 // image bitmaps, file: links) are neutralized the way the old
 // DOMPurify step was.
 func Render(source []byte, docPath string) ([]byte, error) {
-	md := goldmark.New(
-		goldmark.WithExtensions(
-			extension.GFM,
-			extension.Footnote,
-			newMath(),
-		),
-		goldmark.WithParserOptions(
-			parser.WithBlockParsers(
-				util.Prioritized(breakParser{}, breakParserPriority),
-			),
-			parser.WithASTTransformers(
-				util.Prioritized(imageRewriter{docPath: docPath}, 100),
-				util.Prioritized(anchors{}, 101),
-				util.Prioritized(taskListStyler{}, 102),
-			),
-		),
-		goldmark.WithRendererOptions(
-			renderer.WithNodeRenderers(
-				util.Prioritized(codeRenderer{}, 100),
-				util.Prioritized(mathRenderer{}, 101),
-				util.Prioritized(taskRenderer{}, 102),
-				util.Prioritized(footnoteListRenderer{}, 103),
-			),
-		),
-	)
+	pc := parser.NewContext()
+	pc.Set(docPathKey, docPath)
+	doc := md.Parser().Parse(text.NewReader(source), parser.WithContext(pc))
 	var buf bytes.Buffer
-	if err := md.Convert(source, &buf); err != nil {
+	buf.Grow(len(source) + len(source)/4)
+	if err := md.Renderer().Render(&buf, source, doc); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil

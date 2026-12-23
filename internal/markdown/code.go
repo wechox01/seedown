@@ -1,26 +1,20 @@
 package markdown
 
 import (
-	"bytes"
+	"html"
+	"strings"
 
 	"github.com/alecthomas/chroma/v2"
-	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/alecthomas/chroma/v2/lexers"
-	"github.com/alecthomas/chroma/v2/styles"
 	gast "github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 )
 
-// chromaStyle is the light theme of the generated src/chroma.css; the
-// dark one lives in that file's dark media query.
-var chromaStyle = styles.Get("github")
-
 // codeRenderer renders fenced and indented code blocks, highlighting
-// fenced code with chroma in place of the highlight.js pipeline of
-// src/highlight.ts. It replaces the stock renderer, which drops
-// data-* attributes and cannot highlight.
+// fenced code with chroma class names and keeping the pre wrapper's
+// source line anchor and language class.
 type codeRenderer struct{}
 
 func (r codeRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
@@ -50,44 +44,71 @@ func (codeRenderer) renderFencedCodeBlock(w util.BufWriter, source []byte, node 
 	return gast.WalkContinue, nil
 }
 
-// writeHighlighted formats the tokenized code. The formatter calls back
-// into the pre wrapper for the surrounding tags, which carry the source
-// line anchor and the language class.
+// writeHighlighted streams the tokenized code with chroma's class names
+// inside the pre wrapper. The formatter is not used because it recomputes
+// the style's CSS for every block; code class names come from the same
+// chroma.StandardTypes table the stylesheet was generated from.
 func writeHighlighted(w util.BufWriter, node gast.Node, language string, iterator chroma.Iterator) (gast.WalkStatus, error) {
-	formatter := chromahtml.New(
-		chromahtml.WithClasses(true),
-		chromahtml.WithPreWrapper(fenceWrapper{
-			pre: `<pre class="chroma"` + srcLineAttrHTML(node) + `>`,
-			codeTag: `<code class="language-` +
-				string(util.EscapeHTML([]byte(language))) + `">`,
-		}),
-	)
-	if err := formatter.Format(w, chromaStyle, iterator); err != nil {
-		return gast.WalkContinue, err
+	_, _ = w.WriteString(`<pre class="chroma"`)
+	_, _ = w.WriteString(srcLineAttrHTML(node))
+	_, _ = w.WriteString(`><code class="language-`)
+	_, _ = w.Write(util.EscapeHTML([]byte(language)))
+	_, _ = w.WriteString(`">`)
+	lineOpen := false
+	for token := iterator(); token != chroma.EOF; token = iterator() {
+		if token.Value == "" {
+			continue
+		}
+		for {
+			newline := strings.IndexByte(token.Value, '\n')
+			if !lineOpen {
+				_, _ = w.WriteString(`<span class="line"><span class="cl">`)
+				lineOpen = true
+			}
+			if newline < 0 {
+				writeToken(w, token.Type, token.Value)
+				break
+			}
+			writeToken(w, token.Type, token.Value[:newline+1])
+			_, _ = w.WriteString(`</span></span>`)
+			lineOpen = false
+			token.Value = token.Value[newline+1:]
+			if token.Value == "" {
+				break
+			}
+		}
 	}
-	_, _ = w.WriteString("\n")
+	if lineOpen {
+		_, _ = w.WriteString(`</span></span>`)
+	}
+	_, _ = w.WriteString("</code></pre>\n")
 	return gast.WalkContinue, nil
 }
 
-// fenceWrapper lets the chroma formatter emit the block's tags with the
-// anchor attribute of the code renderer.
-type fenceWrapper struct {
-	pre     string
-	codeTag string
+// writeToken writes one chroma token, wrapped in its class span when it
+// has one.
+func writeToken(w util.BufWriter, t chroma.TokenType, value string) {
+	escaped := html.EscapeString(value)
+	if class := tokenClass(t); class != "" {
+		_, _ = w.WriteString(`<span class="`)
+		_, _ = w.WriteString(class)
+		_, _ = w.WriteString(`">`)
+		_, _ = w.WriteString(escaped)
+		_, _ = w.WriteString(`</span>`)
+		return
+	}
+	_, _ = w.WriteString(escaped)
 }
 
-func (p fenceWrapper) Start(code bool, styleAttr string) string {
-	if code {
-		return p.pre + p.codeTag
+// tokenClass returns the CSS class of a token type, inheriting from
+// parent types the way chroma's HTML formatter does.
+func tokenClass(t chroma.TokenType) string {
+	for ; t != 0; t = t.Parent() {
+		if class, ok := chroma.StandardTypes[t]; ok {
+			return class
+		}
 	}
-	return "<pre" + styleAttr + ">"
-}
-
-func (p fenceWrapper) End(code bool) string {
-	if code {
-		return "</code></pre>"
-	}
-	return "</pre>"
+	return ""
 }
 
 func (codeRenderer) renderCodeBlock(w util.BufWriter, source []byte, node gast.Node, entering bool) (gast.WalkStatus, error) {
@@ -99,8 +120,8 @@ func (codeRenderer) renderCodeBlock(w util.BufWriter, source []byte, node gast.N
 	return gast.WalkContinue, nil
 }
 
-// writePlainCode writes an unhighlighted block, keeping the markdown-it
-// language- class for unknown fence languages.
+// writePlainCode writes an unhighlighted block, keeping its source line
+// anchor and the language class for fences chroma has no lexer for.
 func writePlainCode(w util.BufWriter, node gast.Node, language, code string) {
 	_, _ = w.WriteString("<pre")
 	_, _ = w.WriteString(srcLineAttrHTML(node))
@@ -117,10 +138,16 @@ func writePlainCode(w util.BufWriter, node gast.Node, language, code string) {
 
 // blockText joins a node's source line segments.
 func blockText(lines *text.Segments, source []byte) string {
-	var buf bytes.Buffer
+	size := 0
 	for i := range lines.Len() {
 		seg := lines.At(i)
-		buf.Write(seg.Value(source))
+		size += seg.Len()
 	}
-	return buf.String()
+	var b strings.Builder
+	b.Grow(size)
+	for i := range lines.Len() {
+		seg := lines.At(i)
+		b.Write(seg.Value(source))
+	}
+	return b.String()
 }
