@@ -9,6 +9,8 @@
 package images
 
 import (
+	"errors"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -44,13 +46,8 @@ func Serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cannot resolve the image path", http.StatusBadRequest)
 		return
 	}
-	for _, part := range strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '\\' }) {
-		if part == ".." {
-			http.Error(w, "an image path may not contain a \"..\" element", http.StatusBadRequest)
-			return
-		}
-	}
-	path = filepath.Clean(path)
+	// resolveLocal already normalizes the path and rejects ".." elements,
+	// so only an absolute path naming a raster image remains to check.
 	if !filepath.IsAbs(path) {
 		http.Error(w, "an image path must be absolute", http.StatusBadRequest)
 		return
@@ -61,18 +58,13 @@ func Serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not an image file", http.StatusBadRequest)
 		return
 	}
-	info, err := os.Stat(path)
-	if err != nil {
-		http.Error(w, "no such image", http.StatusNotFound)
-		return
-	}
-	if !info.Mode().IsRegular() {
-		http.Error(w, "not an image file", http.StatusBadRequest)
-		return
-	}
 	f, err := os.Open(path)
 	if err != nil {
-		http.Error(w, "cannot open image", http.StatusForbidden)
+		if errors.Is(err, fs.ErrNotExist) {
+			http.Error(w, "no such image", http.StatusNotFound)
+		} else {
+			http.Error(w, "cannot open image", http.StatusForbidden)
+		}
 		return
 	}
 	defer func() {
@@ -80,6 +72,15 @@ func Serve(w http.ResponseWriter, r *http.Request) {
 			log.Printf("close %s: %v", path, err)
 		}
 	}()
+	info, err := f.Stat()
+	if err != nil {
+		http.Error(w, "cannot open image", http.StatusForbidden)
+		return
+	}
+	if !info.Mode().IsRegular() {
+		http.Error(w, "not an image file", http.StatusBadRequest)
+		return
+	}
 	// ServeContent picks the content type from the file name and answers
 	// range requests.
 	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
