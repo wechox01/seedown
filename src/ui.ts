@@ -74,8 +74,8 @@ export function initUI(): void {
     .getElementById("tabbar-new")
     ?.addEventListener("click", () => newTab());
   document
-    .getElementById("empty-new")
-    ?.addEventListener("click", () => newTab());
+    .getElementById("topbar-open")
+    ?.addEventListener("click", () => void openFiles());
   document
     .getElementById("empty-open")
     ?.addEventListener("click", () => void openFiles());

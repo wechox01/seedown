@@ -10,7 +10,10 @@
     <div id="app">
       <header id="topbar">
         <div id="tabbar" aria-label="Open files"></div>
-        <button id="tabbar-new" type="button" title="New file (Ctrl+N)">+</button>
+        <button id="topbar-open" type="button" class="topbar-btn" title="Open files (Ctrl+O)" aria-label="Open files">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+        </button>
+        <button id="tabbar-new" type="button" class="topbar-btn" title="New file (Ctrl+N)" aria-label="New file">+</button>
         <div id="mode-switch" role="group" aria-label="View mode">
           <button id="mode-edit" type="button">Edit</button>
           <button id="mode-preview" type="button">Preview</button>
@@ -22,13 +25,21 @@
         <div id="editor-host" hidden></div>
         <div id="preview" hidden></div>
         <div id="empty" hidden>
-          <h1>Seedown</h1>
-          <p class="muted">A minimal Markdown editor.</p>
-          <div class="empty-actions">
-            <button id="empty-new" type="button" class="btn primary">
-              New File
+          <div class="landing">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M24 9v24" />
+                <path d="M15 24l9 9 9-9" />
+                <path d="M10 41h28" />
+              </svg>
+            </div>
+            <h1>Seedown</h1>
+            <p class="landing-tagline">A minimal Markdown editor</p>
+            <button id="empty-open" type="button" class="btn primary landing-open">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+              Open File
             </button>
-            <button id="empty-open" type="button" class="btn">Open…</button>
+            <p class="landing-hint">or press <kbd>Ctrl+O</kbd></p>
           </div>
         </div>
         <aside id="toc" hidden aria-label="Outline">

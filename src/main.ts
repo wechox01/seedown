@@ -20,7 +20,6 @@ import {
 } from "./tabs";
 import { confirmUnsaved } from "./modal";
 import { openSettings } from "./settings-ui";
-import { WELCOME } from "./welcome";
 
 declare global {
   interface Window {
@@ -44,9 +43,8 @@ initStatusbar();
 // Files the system opens from the file manager, the command line or a
 // second launch arrive through the backend's pending queue.
 events.openFiles.on(() => void openPendingFiles());
-// Open the files the app was started with; otherwise show the tour.
+// Open the files the app was started with; otherwise keep the landing page.
 await openPendingFiles();
-if (tabs.length === 0) newTab(WELCOME);
 
 // The e2e harness reads the active document through this hook.
 window.__seedownDoc = () => activeTab()?.state.doc.toString() ?? "";
