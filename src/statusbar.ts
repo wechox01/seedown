@@ -1,11 +1,12 @@
-// The status bar: the active tab's mode, path, newline style, encoding
-// and text statistics. Statistics refresh debounced while the user
-// types and at once when another tab or mode comes up.
+// The status bar: the active tab's mode, path and text statistics,
+// plus the newline style and encoding, whose buttons open menus to
+// change how the tab is saved. Statistics refresh debounced while the
+// user types and at once when another tab or mode comes up.
 
-import { activeTab, mode, onChange } from "./state";
+import { activeTab, mode, notify, onChange } from "./state";
 import { analyzeDocument } from "./analysis";
 import type { Text } from "@codemirror/state";
-import type { Encoding } from "./mygo";
+import type { Encoding, Newline } from "./mygo";
 
 const ENCODING_LABEL: Record<Encoding, string> = {
   "utf-8": "UTF-8",
@@ -14,11 +15,14 @@ const ENCODING_LABEL: Record<Encoding, string> = {
   gbk: "GBK",
 };
 
+const NEWLINES: Newline[] = ["LF", "CRLF", "CR"];
+const ENCODINGS: Encoding[] = ["utf-8", "utf-8-bom", "gb18030", "gbk"];
+
 let bar: HTMLElement;
 let modeLabel: HTMLElement;
 let pathLabel: HTMLElement;
-let newlineLabel: HTMLElement;
-let encodingLabel: HTMLElement;
+let newlineButton: HTMLButtonElement;
+let encodingButton: HTMLButtonElement;
 let charsLabel: HTMLElement;
 let wordsLabel: HTMLElement;
 
@@ -29,15 +33,45 @@ let refresh = 0;
 // matches the active doc, no further refresh is needed.
 let analyzedDoc: Text | undefined;
 
+// menuAnchor is the status bar button whose menu is open; closeMenu
+// takes it down. Only one menu is open at a time.
+let menuAnchor: HTMLButtonElement | undefined;
+let closeMenu: (refocus?: boolean) => void = () => {};
+
 /** initStatusbar wires the bar to the app state. */
 export function initStatusbar(): void {
   bar = document.getElementById("statusbar")!;
   modeLabel = document.getElementById("sb-mode")!;
   pathLabel = document.getElementById("sb-path")!;
-  newlineLabel = document.getElementById("sb-newline")!;
-  encodingLabel = document.getElementById("sb-encoding")!;
+  newlineButton = document.getElementById("sb-newline") as HTMLButtonElement;
+  encodingButton = document.getElementById("sb-encoding") as HTMLButtonElement;
   charsLabel = document.getElementById("sb-chars")!;
   wordsLabel = document.getElementById("sb-words")!;
+
+  newlineButton.addEventListener("click", () => {
+    const tab = activeTab();
+    if (!tab) return;
+    toggleMenu(
+      newlineButton,
+      NEWLINES.map((newline) => ({ value: newline, label: newline })),
+      tab.newline,
+      (newline) => pickNewline(newline),
+    );
+  });
+  encodingButton.addEventListener("click", () => {
+    const tab = activeTab();
+    if (!tab) return;
+    toggleMenu(
+      encodingButton,
+      ENCODINGS.map((encoding) => ({
+        value: encoding,
+        label: ENCODING_LABEL[encoding],
+      })),
+      tab.encoding,
+      (encoding) => pickEncoding(encoding),
+    );
+  });
+
   onChange(scheduleSync);
   scheduleSync();
 }
@@ -49,6 +83,7 @@ export function initStatusbar(): void {
 function scheduleSync(): void {
   const tab = activeTab();
   if (!tab || tab.id !== shownTabId || mode !== shownMode) {
+    closeMenu();
     window.clearTimeout(refresh);
     refreshNow();
     return;
@@ -71,8 +106,8 @@ function refreshNow(): void {
   modeLabel.textContent = mode === "edit" ? "Edit" : "Preview";
   pathLabel.textContent = tab.path || "Untitled";
   pathLabel.title = pathLabel.textContent;
-  newlineLabel.textContent = tab.newline;
-  encodingLabel.textContent = ENCODING_LABEL[tab.encoding];
+  newlineButton.textContent = tab.newline;
+  encodingButton.textContent = ENCODING_LABEL[tab.encoding];
   const doc = tab.state.doc;
   if (doc === analyzedDoc) return; // the stats on display are already current
   analyzedDoc = doc;
@@ -86,4 +121,104 @@ function refreshNow(): void {
       if (analyzedDoc === doc) analyzedDoc = undefined; // allow a retry
     },
   );
+}
+
+/** pickNewline saves the active tab with the newline style from now on. */
+function pickNewline(next: Newline): void {
+  const tab = activeTab();
+  if (!tab || tab.newline === next) return;
+  // The editor normalizes line breaks to LF, so the style lives as tab
+  // metadata; the backend converts the content when writing the file.
+  tab.newline = next;
+  tab.dirty = true; // the file on disk still has the old style
+  notify();
+  // The doc is unchanged, so the state change would not refresh the bar.
+  refreshNow();
+}
+
+/** pickEncoding writes the active tab with the encoding from now on. */
+function pickEncoding(next: Encoding): void {
+  const tab = activeTab();
+  if (!tab || tab.encoding === next) return;
+  tab.encoding = next;
+  tab.dirty = true; // the file on disk still has the old encoding
+  notify();
+  refreshNow();
+}
+
+interface MenuOption<T> {
+  value: T;
+  label: string;
+}
+
+/** toggleMenu opens the dropdown of anchor, or closes it when open. */
+function toggleMenu<T>(
+  anchor: HTMLButtonElement,
+  options: MenuOption<T>[],
+  current: T,
+  pick: (value: T) => void,
+): void {
+  if (menuAnchor === anchor) {
+    closeMenu();
+    return;
+  }
+  closeMenu();
+  const menu = document.createElement("div");
+  menu.className = "sb-menu";
+  menu.setAttribute("role", "menu");
+  let currentItem: HTMLButtonElement | undefined;
+  for (const option of options) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "sb-menu-item";
+    item.setAttribute("role", "menuitemradio");
+    item.setAttribute("aria-checked", String(option.value === current));
+    const check = document.createElement("span");
+    check.className = "sb-menu-check";
+    check.textContent = option.value === current ? "✓" : "";
+    const label = document.createElement("span");
+    label.textContent = option.label;
+    item.append(check, label);
+    item.addEventListener("click", () => {
+      closeMenu();
+      pick(option.value);
+    });
+    if (option.value === current) currentItem = item;
+    menu.append(item);
+  }
+
+  // The bar sits on the window's bottom edge: hang the menu above the
+  // anchor, flush with its right edge.
+  const rect = anchor.getBoundingClientRect();
+  menu.style.right = `${window.innerWidth - rect.right}px`;
+  menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+
+  const onOutside = (e: MouseEvent): void => {
+    if (e.target instanceof Node && !menu.contains(e.target)) closeMenu();
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMenu(true);
+    }
+  };
+
+  // closeMenu takes the menu down; only an Escape hands the keyboard
+  // back to the anchor, clicks let it fall where the user aimed.
+  menuAnchor = anchor;
+  anchor.setAttribute("aria-expanded", "true");
+  document.body.append(menu);
+  closeMenu = (refocus = false) => {
+    closeMenu = () => {};
+    menuAnchor = undefined;
+    menu.remove();
+    anchor.removeAttribute("aria-expanded");
+    if (refocus) anchor.focus();
+    window.removeEventListener("mousedown", onOutside, true);
+    window.removeEventListener("keydown", onKey, true);
+  };
+  window.addEventListener("mousedown", onOutside, true);
+  window.addEventListener("keydown", onKey, true);
+  currentItem?.focus();
 }
