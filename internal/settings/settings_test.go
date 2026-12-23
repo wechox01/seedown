@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -173,8 +174,46 @@ func TestLoadUnparsableFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	svc := NewIn(dir)
 
-	if _, err := NewIn(dir).Load(); err == nil {
-		t.Error("Load of an unparsable file, error = nil, want an error")
+	st, err := svc.Load()
+	if err != nil {
+		t.Fatalf("Load error = %v", err)
+	}
+	if st != Defaults() {
+		t.Errorf("Load = %+v, want the defaults %+v", st, Defaults())
+	}
+	// The corrupt file is kept as a backup and the defaults replace it.
+	if _, err := os.Stat(filepath.Join(dir, backupName)); err != nil {
+		t.Errorf("the corrupt file was not kept as %s: %v", backupName, err)
+	}
+	stored, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back Settings
+	if err := json.Unmarshal(stored, &back); err != nil {
+		t.Fatalf("the defaults were not stored: %v", err)
+	}
+}
+
+func TestLoadReplacesOldBackup(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, backupName), []byte("old backup"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, FileName), []byte("not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := NewIn(dir).Load(); err != nil {
+		t.Fatalf("Load error = %v", err)
+	}
+	kept, err := os.ReadFile(filepath.Join(dir, backupName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(kept) != "not json" {
+		t.Errorf("backup holds %q, want the corrupt file's contents", kept)
 	}
 }

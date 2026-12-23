@@ -17,6 +17,10 @@ import (
 // FileName is the name of the settings file inside its directory.
 const FileName = "settings.json"
 
+// backupName is the name a corrupt settings file is kept under while the
+// defaults take its place.
+const backupName = FileName + ".bak"
+
 // Theme selects whether the app follows the system color scheme or
 // forces a light or dark one.
 type Theme string
@@ -123,7 +127,9 @@ func (s *SettingsService) Path() string {
 }
 
 // Load returns the stored settings. When no file exists yet it returns the
-// defaults and stores them.
+// defaults and stores them. When the file does not parse it is kept as
+// FileName.bak when possible and the defaults take its place, so the
+// user's data survives under the backup while the app keeps working.
 func (s *SettingsService) Load() (Settings, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -137,7 +143,14 @@ func (s *SettingsService) Load() (Settings, error) {
 	}
 	var st Settings
 	if err := json.Unmarshal(data, &st); err != nil {
-		return Settings{}, fmt.Errorf("parse %s: %w", s.path, err)
+		// An old backup does not matter: the corrupt file replaces it.
+		// When the file cannot be kept, leave it untouched for the next
+		// attempt instead of overwriting the user's only copy.
+		if os.Rename(s.path, filepath.Join(filepath.Dir(s.path), backupName)) == nil {
+			def := Defaults()
+			return def, s.save(def)
+		}
+		return Defaults(), nil
 	}
 	return normalize(st), nil
 }

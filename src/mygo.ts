@@ -182,7 +182,9 @@ export const LinkService = {
 export const SettingsService = {
   /**
    * Load returns the stored settings. When no file exists yet it returns the
-   * defaults and stores them.
+   * defaults and stores them. When the file does not parse it is kept as
+   * FileName.bak and the defaults take its place, so the user's data
+   * survives under the backup while the app keeps working.
    */
   load: bind<[], Settings>("SettingsService.Load", () => []),
   /** Path returns the file the settings are stored in. */
