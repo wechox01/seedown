@@ -26,7 +26,7 @@ import { openSettings } from "./settings-ui";
 declare global {
   interface Window {
     /** The window's OnClose handler asks the page to confirm unsaved tabs. */
-    __seedownQuitConfirm?: () => Promise<void>;
+    __seedownQuitConfirm?: () => Promise<boolean>;
     /** The e2e harness reads the active document, since the editor
      * renders only the visible part of it into the DOM. */
     __seedownDoc?: () => string;
@@ -119,12 +119,15 @@ document.getElementById("settings-open")?.addEventListener("click", openSettings
 
 window.__seedownQuitConfirm = async () => {
   const choice = await confirmUnsaved("Quit with unsaved changes?");
-  if (choice === "cancel") return;
+  // Every resolved choice keeps or closes the window on purpose; the
+  // backend falls back only when this handler never ran at all.
+  if (choice === "cancel") return true;
   if (choice === "save") {
-    if (!(await saveAllDirty())) return;
+    if (!(await saveAllDirty())) return true;
   } else {
     // The user gives the changes up: nothing blocks closing anymore.
     await AppStateService.setUnsaved(false);
   }
   await AppStateService.closeWindow();
+  return true;
 };

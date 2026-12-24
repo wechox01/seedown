@@ -1,7 +1,11 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
+	"sync/atomic"
+	"time"
 
 	"github.com/egoist/mygo"
 
@@ -15,8 +19,13 @@ import (
 )
 
 // mainWindow is the app's single window, focused when another launch hands
-// its command line over.
-var mainWindow *mygo.Window
+// its command line over. The pointer keeps the write in WhenReady and the
+// reads in the callbacks off each other.
+var mainWindow atomic.Pointer[mygo.Window]
+
+// quitConfirmPending tells whether the close handler is waiting on the
+// page's quit confirm, so a second close does not spawn another one.
+var quitConfirmPending atomic.Bool
 
 func main() {
 	// A second launch hands its command line to the running instance, so
@@ -44,9 +53,9 @@ func main() {
 	mygo.App.SetOpenFileExtensions("md", "markdown", "txt")
 	mygo.App.OnOpenFile(fileio.AddPending)
 	mygo.App.OnSecondInstance(func(args []string, workingDir string) {
-		if mainWindow != nil {
-			mainWindow.Restore()
-			mainWindow.Focus()
+		if win := mainWindow.Load(); win != nil {
+			win.Restore()
+			win.Focus()
 		}
 	})
 
@@ -65,10 +74,10 @@ func main() {
 			// Opens where the user left it last time.
 			StateKey: "main",
 			// The frontend: devUrl during `mygo dev`, frontendDist
-			// embedded by `mygo build` otherwise (see mygo.json).
+			// embedded by `mygo build` otherwise (see mygo.config.ts).
 			URL: "/",
 		})
-		mainWindow = win
+		mainWindow.Store(win)
 		win.OnClose(func(e *mygo.CloseEvent) {
 			if !state.Unsaved() {
 				return
@@ -76,9 +85,31 @@ func main() {
 			// The page knows the open tabs: let it ask the user what to
 			// do with the unsaved ones before the window goes away.
 			e.PreventDefault()
+			if !quitConfirmPending.CompareAndSwap(false, true) {
+				return // a confirm is already waiting on the page
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			go func() {
-				if _, err := win.Page().Eval("window.__seedownQuitConfirm?.()"); err != nil {
+				defer cancel()
+				// The confirm resolves whatever the user picks, so the
+				// flag resets for the next close either way; the close
+				// itself comes back through OnClose.
+				defer quitConfirmPending.Store(false)
+				taken, err := win.Page().EvalContext(ctx, "window.__seedownQuitConfirm?.()")
+				if errors.Is(err, context.DeadlineExceeded) {
+					// The page may still be showing the confirm: leave
+					// the window alone rather than discard unsaved work
+					// under the dialog; a later close asks again and may
+					// stack a second dialog over the first.
+					return
+				}
+				if err != nil {
 					log.Printf("ask the page about unsaved tabs: %v", err)
+				}
+				if err != nil || taken != true {
+					// The page cannot answer: destroy skips OnClose,
+					// whose confirm would never complete.
+					win.Destroy()
 				}
 			}()
 		})
