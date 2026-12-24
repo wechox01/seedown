@@ -45,8 +45,8 @@ Windows, Linux and macOS.
 - Status bar: view mode, file path, newline style, encoding, character
   and word counts (CJK characters count per character, ASCII text per
   word).
-- Encodings and newlines: opens and saves UTF-8, UTF-8 BOM and
-  GBK/GB18030 files with CRLF, LF or CR newlines, per file.
+- Encodings and newlines: opens and saves UTF-8, UTF-8 BOM, UTF-16 LE/BE,
+  GBK and GB18030 files with CRLF, LF or CR newlines, per file.
 - Find and replace: case, extended and regular-expression matching,
   replace one or all, with a match counter. Extended mode interprets
   escapes such as `\t` and `\n` and is mutually exclusive with regular
@@ -70,8 +70,8 @@ Windows, Linux and macOS.
 | Ctrl+Shift+Tab | Previous tab (wraps around) |
 | Ctrl+E | Toggle edit / preview |
 | Ctrl+Shift+T | Toggle the outline sidebar |
-| Ctrl+F | Find |
-| Ctrl+H | Find and replace |
+| Ctrl+F | Find (edit mode) |
+| Ctrl+H | Find and replace (edit mode) |
 | Ctrl+, | Settings |
 | Ctrl+Click | In the editor: follow a link, image or footnote target |
 
