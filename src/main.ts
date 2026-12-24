@@ -124,15 +124,11 @@ document.getElementById("settings-open")?.addEventListener("click", openSettings
 
 window.__seedownQuitConfirm = async () => {
   const choice = await confirmUnsaved("Quit with unsaved changes?");
-  // Every resolved choice keeps or closes the window on purpose; the
-  // backend falls back only when this handler never ran at all.
   if (choice === "cancel") return true;
-  if (choice === "save") {
-    if (!(await saveAllDirty())) return true;
-  } else {
-    // The user gives the changes up: nothing blocks closing anymore.
-    await AppStateService.setUnsaved(false);
-  }
+  if (choice === "save" && !(await saveAllDirty())) return true;
+  // Clear the flag before closing so the backend's close check cannot
+  // race a stale unsaved state.
+  await AppStateService.setUnsaved(false);
   await AppStateService.closeWindow();
   return true;
 };
