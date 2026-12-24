@@ -4,6 +4,7 @@ package fonts
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/image/font/sfnt"
 )
@@ -58,7 +60,9 @@ func discoverFamilies() []string {
 // fontconfigFamilies asks fc-list for the sorted family names, nil when
 // fc-list is missing, fails or finds no fonts.
 func fontconfigFamilies() []string {
-	out, err := exec.Command("fc-list", "--format=%{family}\n").Output()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "fc-list", "--format=%{family}\n").Output()
 	if err != nil {
 		return nil
 	}
