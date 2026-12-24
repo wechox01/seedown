@@ -3,6 +3,7 @@
 // and footnote references jump to their definition and back.
 
 import { syntaxTree } from "@codemirror/language";
+import type { SyntaxNode } from "@lezer/common";
 import type { EditorState, Extension, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { DocumentService } from "./mygo";
@@ -10,8 +11,6 @@ import { isWebLink, openWebLink } from "./links";
 import { openImage } from "./lightbox";
 import { alertError } from "./modal";
 import { activeTab } from "./state";
-
-type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
 
 const FOOTNOTE_DEF = /^( {0,3})\[\^([^\]]+)\]:/;
 const FOOTNOTE_REF = /\[\^([^\]]+)\]/g;

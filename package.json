@@ -16,6 +16,7 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.4",
+    "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",
     "katex": "^0.19.1",
     "mygo-runtime": "^1.0.0-beta.15"

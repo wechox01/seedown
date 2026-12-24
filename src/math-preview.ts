@@ -4,11 +4,11 @@
 // keeping the startup path light.
 
 import { syntaxTree } from "@codemirror/language";
+import type { SyntaxNode } from "@lezer/common";
 import type { EditorState, Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { activeTab, mode, onChange } from "./state";
 
-type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
 type RenderMath = typeof import("./math-render")["renderMathElement"];
 
 interface MathTarget {
