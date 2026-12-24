@@ -23,7 +23,7 @@ import {
   searchPanelOpen,
   setSearchQuery,
 } from "@codemirror/search";
-import { getEditorView } from "./editor";
+import { getEditorView } from "./view";
 import { activeTab, mode, onChange } from "./state";
 import { unescapeExtended } from "./escapes";
 

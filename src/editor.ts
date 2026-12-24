@@ -35,6 +35,7 @@ import { activeTab, mode, notify, type Tab } from "./state";
 import { searchPanelExtension } from "./search";
 import { editorActions } from "./editor-actions";
 import { mathPreviewExtension } from "./math-preview";
+import { setEditorView } from "./view";
 
 let view: EditorView | undefined;
 
@@ -42,11 +43,6 @@ let view: EditorView | undefined;
  * any tab was shown. Scroll handlers compare against it, so a scroll
  * that lands after a tab switch writes to the right tab. */
 let shownId = 0;
-
-/** getEditorView returns the single editor view, or undefined before init. */
-export function getEditorView(): EditorView | undefined {
-  return view;
-}
 
 /** Activity listeners run after every editor update: cursor and scroll moves. */
 type ActivityListener = () => void;
@@ -301,6 +297,7 @@ const extensions = [
 /** initEditor mounts the editor view into host. */
 export function initEditor(host: HTMLElement): void {
   view = new EditorView({ extensions, parent: host });
+  setEditorView(view);
   view.scrollDOM.addEventListener("scroll", () => {
     const tab = activeTab();
     // A scroll event can arrive after the view already shows another

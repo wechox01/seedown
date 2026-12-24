@@ -4,7 +4,7 @@
 // which both directions map through. Within a block the position is
 // spread evenly over its source lines, close enough to feel aligned.
 
-import { getEditorView } from "./editor";
+import { getEditorView } from "./view";
 import { activeTab } from "./state";
 
 /** The preview blocks carry their first source line in this attribute. */
