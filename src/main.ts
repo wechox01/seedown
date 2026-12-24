@@ -20,7 +20,7 @@ import {
   saveActiveTabAs,
   saveAllDirty,
 } from "./tabs";
-import { confirmUnsaved } from "./modal";
+import { confirmUnsaved, isOverlayOpen } from "./modal";
 import { openSettings } from "./settings-ui";
 
 declare global {
@@ -71,7 +71,7 @@ onChange(() => {
 
 window.addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-  if (document.querySelector(".modal-backdrop")) return; // a dialog owns the keys
+  if (isOverlayOpen()) return; // a dialog or the lightbox owns the keys
   const key = e.key.toLowerCase();
   switch (key) {
     case "o":

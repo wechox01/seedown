@@ -30,13 +30,33 @@ export interface DialogButton {
   kind?: "primary" | "danger";
 }
 
+/** isOverlayOpen reports whether a modal dialog or the image lightbox
+ * currently covers the app. */
+export function isOverlayOpen(): boolean {
+  return document.querySelector(".modal-backdrop, .lightbox") !== null;
+}
+
+// showDialog shows one dialog at a time; a dialog opened while another
+// is up waits here and appears once the current one resolves, so error
+// messages queue behind a quit confirmation instead of stacking on it.
+let dialogOpen = false;
+const dialogQueue: Array<() => void> = [];
+
 /** showDialog shows a modal and resolves with the id of the button. */
 export function showDialog(
   title: string,
   body: string,
   buttons: DialogButton[],
 ): Promise<string> {
+  if (dialogOpen) {
+    return new Promise((resolve) => {
+      dialogQueue.push(() => {
+        void showDialog(title, body, buttons).then(resolve);
+      });
+    });
+  }
   return new Promise((resolve) => {
+    dialogOpen = true;
     const previous =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -62,7 +82,9 @@ export function showDialog(
       backdrop.remove();
       window.removeEventListener("keydown", onKey, true);
       if (previous?.isConnected) previous.focus();
+      dialogOpen = false;
       resolve(id);
+      dialogQueue.shift()?.();
     };
     for (const b of buttons) {
       const btn = document.createElement("button");
