@@ -4,6 +4,7 @@
 
 import { SettingsService, type Settings, type Theme } from "./mygo";
 import { alertError } from "./modal";
+import { refreshPreview } from "./ui";
 
 /** FONT_MIN and FONT_MAX bound the font size in the UI and the backend. */
 export const FONT_MIN = 10;
@@ -44,15 +45,6 @@ darkScheme.addEventListener("change", () => {
   if (settings.theme === "system") apply();
 });
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-
-/** onChange calls fn after every settings change and returns an unsubscribe. */
-export function onChange(fn: Listener): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
 /** getSettings returns the current preferences. */
 export function getSettings(): Settings {
   return settings;
@@ -79,7 +71,14 @@ export async function loadSettings(): Promise<void> {
 export function updateSettings(patch: Partial<Settings>): void {
   settings = { ...settings, ...patch };
   apply();
-  for (const fn of listeners) fn();
+  // Only the preview font family and image width change what the preview
+  // renders; other fields like theme or editor font need no re-render.
+  if (
+    patch.previewFontFamily !== undefined ||
+    patch.imageMaxWidth !== undefined
+  ) {
+    refreshPreview();
+  }
   queueSave();
 }
 

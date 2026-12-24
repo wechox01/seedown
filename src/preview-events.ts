@@ -8,7 +8,7 @@ import { mode, onChange } from "./state";
 import { hideTooltip, moveTooltip, showTooltip } from "./tooltip";
 
 /** scrollToFragment brings the element named by hash into view. */
-export function scrollToFragment(root: HTMLElement, hash: string): void {
+function scrollToFragment(root: HTMLElement, hash: string): void {
   fragmentTarget(root, hash)?.scrollIntoView({ block: "center" });
 }
 
@@ -91,6 +91,7 @@ export function attachPreviewEvents(root: HTMLElement): void {
   });
 
   let hovered: Element | null = null;
+  let raf = 0;
   const updateHover = (event: MouseEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
     const hit = target?.closest("a[href]") ?? null;
@@ -111,12 +112,18 @@ export function attachPreviewEvents(root: HTMLElement): void {
       showTooltip(value, event.clientX, event.clientY);
       return;
     }
-    moveTooltip(event.clientX, event.clientY);
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      moveTooltip(event.clientX, event.clientY);
+    });
   };
   root.addEventListener("mouseover", updateHover);
   root.addEventListener("mousemove", updateHover);
   root.addEventListener("mouseleave", () => {
     hovered = null;
+    cancelAnimationFrame(raf);
+    raf = 0;
     hideTooltip();
   });
 }

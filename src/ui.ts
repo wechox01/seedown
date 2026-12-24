@@ -44,6 +44,11 @@ let tabbarKey = "";
 /** previewModule is loaded on first preview, keeping it off the startup path. */
 let previewModule: Promise<typeof import("./preview")> | undefined;
 let previewSeq = 0;
+
+/** Typing re-renders wait this long for the keystrokes to settle; tab
+ * and mode switches render at once instead. */
+const PREVIEW_DEBOUNCE_MS = 200;
+let previewTimer: number | undefined;
 // previewRendered keys on the immutable Text object: the document only
 // changes identity when its content changes, so no source copy is kept.
 let previewRendered:
@@ -57,6 +62,36 @@ const previewListeners = new Set<PreviewListener>();
 export function onPreviewRendered(fn: PreviewListener): () => void {
   previewListeners.add(fn);
   return () => previewListeners.delete(fn);
+}
+
+/** refreshPreview drops the rendered-preview cache and re-renders the
+ * active preview, for inputs outside the document such as the preview
+ * font and image width settings. */
+export function refreshPreview(): void {
+  previewRendered = undefined;
+  cancelPreviewRender();
+  if (mode !== "preview") return;
+  const tab = activeTab();
+  if (tab) requestPreview(tab);
+}
+
+/** cancelPreviewRender drops a pending debounced render. */
+function cancelPreviewRender(): void {
+  window.clearTimeout(previewTimer);
+  previewTimer = undefined;
+}
+
+/** schedulePreviewRender defers the render until typing settles. The
+ * timer re-reads the state when it fires, so it never renders for a
+ * tab that has since been closed or left. */
+function schedulePreviewRender(tab: Tab): void {
+  cancelPreviewRender();
+  previewTimer = window.setTimeout(() => {
+    previewTimer = undefined;
+    const current = activeTab();
+    if (!current || current.id !== tab.id || mode !== "preview") return;
+    requestPreview(current);
+  }, PREVIEW_DEBOUNCE_MS);
 }
 
 /** initUI wires the shell to the app state. */
@@ -102,13 +137,16 @@ function sync(): void {
   if (!tab) {
     shownId = 0;
     editorShown = false;
+    cancelPreviewRender();
     previewSeq++;
     pendingPreviewSync = false;
     return;
   }
 
-  if (tab.id !== shownId) {
+  const tabSwitched = tab.id !== shownId;
+  if (tabSwitched) {
     shownId = tab.id;
+    cancelPreviewRender();
     showTab(tab);
   } else if (editorVisible && !editorShown) {
     // The editor pane just came back: show the part of the document the
@@ -120,8 +158,16 @@ function sync(): void {
 
   if (mode === "preview") {
     if (toPreview) pendingPreviewSync = true;
-    requestPreview(tab);
+    // Tab and mode switches render at once so switching feels instant;
+    // keystrokes in the same tab wait for the typing to settle.
+    if (toPreview || tabSwitched) {
+      cancelPreviewRender();
+      requestPreview(tab);
+    } else {
+      schedulePreviewRender(tab);
+    }
   } else {
+    cancelPreviewRender();
     previewSeq++;
     pendingPreviewSync = false;
   }
