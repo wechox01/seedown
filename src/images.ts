@@ -5,11 +5,26 @@
 const SCHEME = "seedown-img";
 
 function isExternal(src: string): boolean {
-  return (
-    /^(https?:|data:|blob:|mailto:|[?#])/i.test(src) ||
-    src.startsWith("//") ||
-    src.startsWith(`${SCHEME}:`)
-  );
+  if (/^[?#]/.test(src) || src.startsWith("//")) return true;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(src)?.[1]?.toLowerCase();
+  if (!scheme || scheme.length === 1) return false; // no scheme, or a drive
+  return scheme !== "file";
+}
+
+/** directoryOf returns the directory part of path, or "" when it has none. */
+export function directoryOf(path: string): string {
+  if (!path) return "";
+  const i = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  if (i < 0) return "";
+  if (i === 0) return path[0]!;
+  return path.slice(0, i);
+}
+
+/** splitRoot separates a leading root ("/", "//") from the rest of path. */
+function splitRoot(path: string): { root: string; rest: string } {
+  if (path.startsWith("//")) return { root: "//", rest: path.slice(2) };
+  if (path.startsWith("/")) return { root: "/", rest: path.slice(1) };
+  return { root: "", rest: path };
 }
 
 /**
@@ -19,34 +34,61 @@ function isExternal(src: string): boolean {
  */
 export function resolveLocalPath(baseDir: string, src: string): string {
   let path = src.trim();
-  if (path.startsWith("file://")) {
+  if (!path) return "";
+  if (/^file:/i.test(path)) {
     try {
-      path = new URL(path).pathname;
+      const url = new URL(path);
+      // A host makes it a UNC path: file://server/share/a.png.
+      path = url.host ? `//${url.host}${url.pathname}` : url.pathname;
     } catch {
       return "";
     }
+  } else {
+    path = path.replace(/[?#].*$/, "");
   }
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Not percent-encoded: keep the raw path.
+  }
+  // Browser file URLs put a slash before Windows drive letters.
+  if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1);
   if (!path) return "";
   path = path.replace(/\\/g, "/");
 
   let root = "";
-  if (path.startsWith("/")) {
-    root = "/";
-  } else if (/^[A-Za-z]:\//.test(path)) {
+  const windowsBase = /^[A-Za-z]:/.test(baseDir) || baseDir.startsWith("\\");
+  if (/^[A-Za-z]:\//.test(path)) {
     // Windows absolute: the drive letter rides along as a segment.
+  } else if (windowsBase && /^[A-Za-z]:/.test(path)) {
+    return ""; // a Windows drive-relative path is not a usable location
+  } else if (path.startsWith("//")) {
+    ({ root, rest: path } = splitRoot(path));
+  } else if (path.startsWith("/")) {
+    const drive = /^([A-Za-z]:)[\\/]/.exec(baseDir)?.[1];
+    if (drive) {
+      // On Windows a leading slash is relative to the document's drive.
+      path = `${drive}${path}`;
+    } else {
+      ({ root, rest: path } = splitRoot(path));
+    }
   } else {
-    baseDir = baseDir.replace(/\\/g, "/").replace(/\/+$/, "");
-    if (!baseDir) return "";
-    path = `${baseDir}/${path}`;
-    if (baseDir.startsWith("/")) root = "/";
+    const base =
+      baseDir.replace(/\\/g, "/").replace(/\/+$/, "") || (baseDir ? "/" : "");
+    if (!base) return "";
+    const split = splitRoot(base);
+    root = split.root;
+    path = split.rest ? `${split.rest}/${path}` : path;
   }
 
   const parts: string[] = [];
+  // A drive letter or a UNC share cannot be popped by "..".
+  const floor = /^[A-Za-z]:/.test(path) ? 1 : root === "//" ? 2 : 0;
   for (const seg of path.split("/")) {
     if (seg === "" || seg === ".") continue;
     if (seg === "..") {
-      const up = parts.pop();
-      if (up === undefined) return ""; // climbs above the root
+      if (parts.length <= floor) return ""; // climbs above the root
+      parts.pop();
     } else {
       parts.push(seg);
     }
