@@ -426,7 +426,7 @@ body {
   z-index: 90;
   display: grid;
   gap: 1px;
-  min-width: 110px;
+  min-width: 72px;
   padding: 4px;
   background: var(--card);
   border: 1px solid var(--border);

@@ -204,10 +204,19 @@ function toggleMenu<T>(
   }
 
   // The bar sits on the window's bottom edge: hang the menu above the
-  // anchor, flush with its right edge.
-  const rect = anchor.getBoundingClientRect();
-  menu.style.right = `${window.innerWidth - rect.right}px`;
-  menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+  // anchor, starting at its left edge so it reads as attached to the
+  // button. When the menu would overflow the window's right edge, clamp
+  // it as far right as possible instead.
+  const placeMenu = (): void => {
+    const rect = anchor.getBoundingClientRect();
+    menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+    menu.style.left = `${rect.left}px`;
+    menu.style.right = "";
+    if (rect.left + menu.offsetWidth > window.innerWidth - 8) {
+      menu.style.left = "";
+      menu.style.right = "8px";
+    }
+  };
 
   const onOutside = (e: MouseEvent): void => {
     if (
@@ -224,12 +233,14 @@ function toggleMenu<T>(
       closeMenu(true);
     }
   };
+  const onResize = (): void => placeMenu();
 
   // closeMenu takes the menu down; only an Escape hands the keyboard
   // back to the anchor, clicks let it fall where the user aimed.
   menuAnchor = anchor;
   anchor.setAttribute("aria-expanded", "true");
   document.body.append(menu);
+  placeMenu();
   closeMenu = (refocus = false) => {
     closeMenu = () => {};
     menuAnchor = undefined;
@@ -238,8 +249,10 @@ function toggleMenu<T>(
     if (refocus) anchor.focus();
     window.removeEventListener("mousedown", onOutside, true);
     window.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("resize", onResize);
   };
   window.addEventListener("mousedown", onOutside, true);
   window.addEventListener("keydown", onKey, true);
+  window.addEventListener("resize", onResize);
   currentItem?.focus();
 }
