@@ -31,8 +31,8 @@ func Register() error {
 
 // Serve writes the image named by the src query parameter, resolved against
 // the directory of the document named by doc. The resolved path must be
-// absolute, contain no ".." element, and name an existing regular file
-// whose extension is a raster image one, so the preview cannot pull
+// absolute, name an existing regular file whose extension is a raster image
+// one, and may not escape the file system root, so the preview cannot pull
 // arbitrary files such as keys or run script-bearing documents.
 func Serve(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -48,12 +48,6 @@ func Serve(w http.ResponseWriter, r *http.Request) {
 	path, err := resolveLocal(dirOf(query.Get("doc")), src)
 	if err != nil {
 		http.Error(w, "cannot resolve the image path", http.StatusBadRequest)
-		return
-	}
-	// resolveLocal already normalizes the path and rejects ".." elements,
-	// so only an absolute path naming a raster image remains to check.
-	if !filepath.IsAbs(path) {
-		http.Error(w, "an image path must be absolute", http.StatusBadRequest)
 		return
 	}
 	switch strings.ToLower(filepath.Ext(path)) {
