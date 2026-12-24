@@ -15,7 +15,8 @@ import {
   type Tab,
 } from "./state";
 import { refreshEditor, restoreEditorScroll, showTab, scrollToLine } from "./editor";
-import { closeTab, newTab, openFiles, tabTitle } from "./tabs";
+import { tabTitle } from "./paths";
+import { closeTab, newTab, openFiles } from "./tabs";
 import { previewTargetLine, scrollPreviewToEditor } from "./scrollsync";
 
 let tabbar: HTMLElement;
@@ -186,7 +187,7 @@ function renderTabbar(): void {
     tabs
       .map(
         (tab) =>
-          `${tab.id}\u0000${tab.dirty ? 1 : 0}\u0000${tab.path}\u0001${tabTitle(tab)}`,
+          `${tab.id}\u0000${tab.dirty ? 1 : 0}\u0000${tab.path}\u0001${tabTitle(tab.path)}`,
       )
       .join("\u0002");
   if (key === tabbarKey) return;
@@ -200,7 +201,7 @@ function renderTabbar(): void {
 
     const label = document.createElement("span");
     label.className = tab.dirty ? "tab-title dirty" : "tab-title";
-    label.textContent = tabTitle(tab);
+    label.textContent = tabTitle(tab.path);
 
     const close = document.createElement("button");
     close.type = "button";
@@ -259,8 +260,9 @@ function requestPreview(tab: Tab): void {
       return;
     }
     if (seq !== previewSeq) return;
+    const isStale = () => seq !== previewSeq;
     try {
-      await render(previewPane, source, path);
+      await render(previewPane, source, path, isStale);
     } catch (err) {
       if (seq === previewSeq) {
         pendingPreviewSync = false;
