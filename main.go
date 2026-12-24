@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"log"
 	"sync/atomic"
@@ -17,6 +18,9 @@ import (
 	"seedown/internal/links"
 	"seedown/internal/settings"
 )
+
+//go:embed resources/icon.png
+var appIcon []byte
 
 // mainWindow is the app's single window, focused when another launch hands
 // its command line over. The pointer keeps the write in WhenReady and the
@@ -78,6 +82,9 @@ func main() {
 			URL: "/",
 		})
 		mainWindow.Store(win)
+		if err := win.SetIcon(appIcon); err != nil {
+			log.Printf("set window icon: %v", err)
+		}
 		win.OnClose(func(e *mygo.CloseEvent) {
 			if !state.Unsaved() {
 				return
