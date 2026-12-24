@@ -203,7 +203,12 @@ function toggleMenu<T>(
   menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
 
   const onOutside = (e: MouseEvent): void => {
-    if (e.target instanceof Node && !menu.contains(e.target)) closeMenu();
+    if (
+      e.target instanceof Node &&
+      !menu.contains(e.target) &&
+      !anchor.contains(e.target)
+    )
+      closeMenu();
   };
   const onKey = (e: KeyboardEvent): void => {
     if (e.key === "Escape") {
