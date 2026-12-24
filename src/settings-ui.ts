@@ -2,7 +2,7 @@
 // at once, so it needs no confirm step. Restore Defaults puts the
 // factory values back.
 
-import { FontService, type Newline, type PathFormat } from "./mygo";
+import { FontService, type Newline } from "./mygo";
 import { trapTabKey } from "./modal";
 import {
   DEFAULT_SETTINGS,
@@ -116,17 +116,6 @@ function build(): HTMLElement {
   });
   grid.append(row("Font size", size));
 
-  const pathFormat = radioGroup(
-    "path-format",
-    [
-      ["windows", "Windows \\"],
-      ["unix", "Unix /"],
-    ],
-    getSettings().pathFormat,
-    (value) => updateSettings({ pathFormat: value as PathFormat }),
-  );
-  grid.append(row("Path separators", pathFormat));
-
   const newline = radioGroup(
     "default-newline",
     [
@@ -138,22 +127,6 @@ function build(): HTMLElement {
   );
   grid.append(row("Newline for new files", newline));
 
-  const outline = document.createElement("input");
-  outline.type = "checkbox";
-  outline.id = "settings-outline";
-  outline.checked = getSettings().tocVisible;
-  outline.addEventListener("change", () => {
-    updateSettings({ tocVisible: outline.checked });
-  });
-  const outlineLabel = document.createElement("label");
-  outlineLabel.className = "settings-check";
-  outlineLabel.htmlFor = "settings-outline";
-  outlineLabel.textContent = "Show the outline sidebar";
-  const outlineRow = document.createElement("div");
-  outlineRow.className = "settings-row";
-  outlineRow.append(outline, outlineLabel);
-  grid.append(outlineRow);
-
   // -- Footer --
   const reset = document.createElement("button");
   reset.type = "button";
@@ -164,13 +137,9 @@ function build(): HTMLElement {
     font.value = getSettings().fontFamily;
     previewFont.value = getSettings().previewFontFamily;
     size.value = String(getSettings().fontSize);
-    pathFormat
-      .querySelector<HTMLInputElement>(`:scope input[value="${getSettings().pathFormat}"]`)
-      ?.click();
     newline
       .querySelector<HTMLInputElement>(`:scope input[value="${getSettings().defaultNewline}"]`)
       ?.click();
-    outline.checked = getSettings().tocVisible;
   });
 
   const done = document.createElement("button");

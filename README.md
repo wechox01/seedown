@@ -33,10 +33,9 @@ Windows, Linux and macOS.
 - Find and replace: case, whole-word and regular-expression matching,
   replace one or all, with a match counter.
 - Settings: editor and preview fonts (picked from installed system
-  fonts or typed freely), editor size, path separator display, default
-  newline for new files and the outline's visibility, applied and
-  persisted at once. Preview code keeps the editor font and math keeps
-  KaTeX's fonts.
+  fonts or typed freely), editor size and default newline for new files,
+  applied and persisted at once. Preview code keeps the editor font and
+  math keeps KaTeX's fonts.
 
 ## Keyboard shortcuts
 

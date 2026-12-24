@@ -3,7 +3,6 @@
 // types and at once when another tab or mode comes up.
 
 import { activeTab, mode, onChange } from "./state";
-import { getSettings, onChange as onSettingsChange } from "./settings";
 import { analyzeDocument } from "./analysis";
 import type { Encoding } from "./mygo";
 
@@ -36,7 +35,6 @@ export function initStatusbar(): void {
   charsLabel = document.getElementById("sb-chars")!;
   wordsLabel = document.getElementById("sb-words")!;
   onChange(scheduleSync);
-  onSettingsChange(refreshNow);
   scheduleSync();
 }
 
@@ -65,7 +63,7 @@ function refreshNow(): void {
   shownTabId = tab.id;
   shownMode = mode;
   modeLabel.textContent = mode === "edit" ? "Edit" : "Preview";
-  pathLabel.textContent = formatPath(tab.path);
+  pathLabel.textContent = tab.path || "Untitled";
   pathLabel.title = pathLabel.textContent;
   newlineLabel.textContent = tab.newline;
   encodingLabel.textContent = ENCODING_LABEL[tab.encoding];
@@ -78,11 +76,4 @@ function refreshNow(): void {
     },
     () => {},
   );
-}
-
-/** formatPath shows a path with the user's preferred separators. */
-function formatPath(path: string): string {
-  if (!path) return "Untitled";
-  const windows = getSettings().pathFormat === "windows";
-  return windows ? path.replace(/\//g, "\\") : path.replace(/\\/g, "/");
 }

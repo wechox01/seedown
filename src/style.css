@@ -862,15 +862,6 @@ body {
   cursor: pointer;
 }
 
-.settings-check {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.settings input[type="radio"],
-.settings input[type="checkbox"] {
+.settings input[type="radio"] {
   accent-color: var(--accent);
 }

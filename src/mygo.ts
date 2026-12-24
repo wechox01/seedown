@@ -43,9 +43,6 @@ export interface OpenedFile {
   newline: Newline;
 }
 
-/** PathFormat formats file paths in the UI. */
-export type PathFormat = "windows" | "unix";
-
 /**
  * SaveOptions describes a file to write: the UTF-8 text of content, the
  * encoding and newline style to write it in.
@@ -68,15 +65,8 @@ export interface Settings {
   previewFontFamily: string;
   /** FontSize is the editor font's size in pixels. */
   fontSize: number;
-  /** PathFormat formats file paths in the UI. */
-  pathFormat: PathFormat;
   /** DefaultNewline is the newline style new files are written in. */
   defaultNewline: Newline;
-  /**
-   * TocVisible is whether the outline sidebar is shown. It starts
-   * hidden, the way the app always opened.
-   */
-  tocVisible: boolean;
 }
 
 // ---- Services ----

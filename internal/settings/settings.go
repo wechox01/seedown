@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync"
 
 	"seedown/internal/fileio"
@@ -17,16 +16,6 @@ import (
 
 // FileName is the name of the settings file inside its directory.
 const FileName = "settings.json"
-
-// PathFormat formats file paths in the UI.
-type PathFormat string
-
-const (
-	// PathFormatWindows separates path parts with backslashes.
-	PathFormatWindows PathFormat = "windows"
-	// PathFormatUnix separates path parts with slashes.
-	PathFormatUnix PathFormat = "unix"
-)
 
 // Settings are the user's preferences.
 type Settings struct {
@@ -37,13 +26,8 @@ type Settings struct {
 	PreviewFontFamily string `json:"previewFontFamily"`
 	// FontSize is the editor font's size in pixels.
 	FontSize int `json:"fontSize"`
-	// PathFormat formats file paths in the UI.
-	PathFormat PathFormat `json:"pathFormat"`
 	// DefaultNewline is the newline style new files are written in.
 	DefaultNewline fileio.Newline `json:"defaultNewline"`
-	// TocVisible is whether the outline sidebar is shown. It starts
-	// hidden, the way the app always opened.
-	TocVisible bool `json:"tocVisible"`
 }
 
 const (
@@ -54,17 +38,11 @@ const (
 
 // Defaults returns the settings used when none are stored.
 func Defaults() Settings {
-	format := PathFormatUnix
-	if runtime.GOOS == "windows" {
-		format = PathFormatWindows
-	}
 	return Settings{
 		FontFamily:        "",
 		PreviewFontFamily: "",
 		FontSize:          14,
-		PathFormat:        format,
 		DefaultNewline:    fileio.NewlineLF,
-		TocVisible:        false,
 	}
 }
 
@@ -172,11 +150,6 @@ func normalize(st Settings) Settings {
 		st.FontSize = minFontSize
 	case st.FontSize > maxFontSize:
 		st.FontSize = maxFontSize
-	}
-	switch st.PathFormat {
-	case PathFormatWindows, PathFormatUnix:
-	default:
-		st.PathFormat = def.PathFormat
 	}
 	switch st.DefaultNewline {
 	case fileio.NewlineCRLF, fileio.NewlineLF:

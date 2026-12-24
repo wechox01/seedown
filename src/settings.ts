@@ -1,6 +1,6 @@
 // The user's preferences: loaded once at startup, applied to the UI and
 // persisted on every change. All settings access goes through here, so
-// the tabs, status bar and outline read the same values.
+// the UI reads the same values.
 
 import { SettingsService, type Settings } from "./mygo";
 import { alertError } from "./modal";
@@ -22,9 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: "",
   previewFontFamily: "",
   fontSize: 14,
-  pathFormat: navigator.userAgent.includes("Windows") ? "windows" : "unix",
   defaultNewline: "LF",
-  tocVisible: false,
 };
 
 let settings: Settings = { ...DEFAULT_SETTINGS };

@@ -171,8 +171,8 @@ risk) that exist as regular files, and is served with
 `SettingsService` stores one JSON document in
 `os.UserConfigDir()/seedown/settings.json`; the first load writes the
 defaults. Values carried: editor and preview font families, editor font
-size (clamped in both the dialog and the loader), path separator display
-format, default newline for new files, and the outline's visibility.
+size (clamped in both the dialog and the loader) and default newline for
+new files.
 The settings dialog fills the editor and preview fields' shared datalist
 from `FontService.List` while keeping both fields freely editable, so
 any family the system resolves can be entered even if it is missing from
