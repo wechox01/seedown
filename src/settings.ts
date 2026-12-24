@@ -9,6 +9,10 @@ import { alertError } from "./modal";
 export const FONT_MIN = 10;
 export const FONT_MAX = 32;
 
+/** UI_SIZE_MIN and UI_SIZE_MAX bound the UI font size in the UI and backend. */
+export const UI_SIZE_MIN = 10;
+export const UI_SIZE_MAX = 18;
+
 /** IMAGE_WIDTH_MIN and IMAGE_WIDTH_MAX bound the image width percentage. */
 export const IMAGE_WIDTH_MIN = 10;
 export const IMAGE_WIDTH_MAX = 100;
@@ -27,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: "",
   previewFontFamily: "",
   fontSize: 14,
+  uiFontSize: 13,
   imageMaxWidth: 50,
   defaultMode: "edit",
   defaultNewline: "LF",
@@ -115,6 +120,7 @@ function apply(): void {
     fontStack(settings.fontFamily, DEFAULT_FONT_STACK),
   );
   root.style.setProperty("--editor-font-size", `${settings.fontSize}px`);
+  root.style.setProperty("--ui-font-size", `${settings.uiFontSize}px`);
   root.style.setProperty(
     "--preview-font",
     fontStack(settings.previewFontFamily, DEFAULT_PREVIEW_FONT_STACK),

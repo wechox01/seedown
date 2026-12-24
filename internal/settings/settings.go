@@ -46,8 +46,12 @@ type Settings struct {
 	// PreviewFontFamily is the preview's prose font family, or "" for the
 	// app default. Code and math keep their own fonts.
 	PreviewFontFamily string `json:"previewFontFamily"`
-	// FontSize is the editor font's size in pixels.
+	// FontSize is the editor font's size in pixels. Text content such as
+	// the editor and the preview derives from it.
 	FontSize int `json:"fontSize"`
+	// UiFontSize is the app UI's font size in pixels. Interface text
+	// derives from it.
+	UiFontSize int `json:"uiFontSize"`
 	// ImageMaxWidth is the widest preview images render, as a
 	// percentage of the preview's text width.
 	ImageMaxWidth int `json:"imageMaxWidth"`
@@ -61,6 +65,9 @@ const (
 	// minFontSize and maxFontSize bound the stored font size.
 	minFontSize = 10
 	maxFontSize = 32
+	// minUiFontSize and maxUiFontSize bound the stored UI font size.
+	minUiFontSize = 10
+	maxUiFontSize = 18
 	// minImageWidth and maxImageWidth bound the stored image width.
 	minImageWidth = 10
 	maxImageWidth = 100
@@ -73,6 +80,7 @@ func Defaults() Settings {
 		FontFamily:        "",
 		PreviewFontFamily: "",
 		FontSize:          14,
+		UiFontSize:        13,
 		ImageMaxWidth:     50,
 		DefaultMode:       ModeEdit,
 		DefaultNewline:    fileio.NewlineLF,
@@ -183,6 +191,14 @@ func normalize(st Settings) Settings {
 		st.FontSize = minFontSize
 	case st.FontSize > maxFontSize:
 		st.FontSize = maxFontSize
+	}
+	switch {
+	case st.UiFontSize <= 0:
+		st.UiFontSize = def.UiFontSize
+	case st.UiFontSize < minUiFontSize:
+		st.UiFontSize = minUiFontSize
+	case st.UiFontSize > maxUiFontSize:
+		st.UiFontSize = maxUiFontSize
 	}
 	switch {
 	case st.ImageMaxWidth <= 0:

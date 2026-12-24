@@ -177,9 +177,11 @@ they show. The modules are:
   serialized one write at a time so out-of-order saves cannot leave an
   older snapshot on disk. The theme setting stores system, light or dark
   and resolves to a concrete `data-theme` on the document root; while set
-  to system it listens to `prefers-color-scheme` changes. Fonts, the
-  editor size and the image width apply as CSS variables on the root;
-  tabs read the default open mode when they open.
+  to system it listens to `prefers-color-scheme` changes. Fonts, the text
+  and UI font sizes and the image width apply as CSS variables on the
+  root — interface text derives from the UI size and text content such as
+  the editor, the preview and the landing title derives from the text
+  size; tabs read the default open mode when they open.
 - `settings-ui.ts`, `modal.ts` — the settings dialog and the
   promise-based dialogs for unsaved changes and errors; both restore
   focus to the element they came from when they close.

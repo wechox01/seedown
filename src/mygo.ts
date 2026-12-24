@@ -65,8 +65,16 @@ export interface Settings {
    * app default. Code and math keep their own fonts.
    */
   previewFontFamily: string;
-  /** FontSize is the editor font's size in pixels. */
+  /**
+   * FontSize is the editor font's size in pixels. Text content such as
+   * the editor and the preview derives from it.
+   */
   fontSize: number;
+  /**
+   * UiFontSize is the app UI's font size in pixels. Interface text
+   * derives from it.
+   */
+  uiFontSize: number;
   /**
    * ImageMaxWidth is the widest preview images render, as a
    * percentage of the preview's text width.

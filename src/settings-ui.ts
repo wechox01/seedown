@@ -10,6 +10,8 @@ import {
   FONT_MIN,
   IMAGE_WIDTH_MAX,
   IMAGE_WIDTH_MIN,
+  UI_SIZE_MAX,
+  UI_SIZE_MIN,
   getSettings,
   updateSettings,
 } from "./settings";
@@ -122,40 +124,32 @@ function build(): HTMLElement {
     families,
   );
 
-  const size = document.createElement("input");
-  size.type = "number";
-  size.className = "settings-size";
-  size.min = String(FONT_MIN);
-  size.max = String(FONT_MAX);
-  size.step = "1";
-  size.setAttribute("aria-label", "Font size in pixels");
-  size.value = String(getSettings().fontSize);
-  size.addEventListener("change", () => {
-    const parsed = Number.parseInt(size.value, 10);
-    const px = Number.isNaN(parsed)
-      ? getSettings().fontSize
-      : Math.min(FONT_MAX, Math.max(FONT_MIN, parsed));
-    size.value = String(px);
-    updateSettings({ fontSize: px });
-  });
-  grid.append(row("Font size", size));
+  const size = numberField(
+    "Text font size in pixels",
+    FONT_MIN,
+    FONT_MAX,
+    () => getSettings().fontSize,
+    (fontSize) => updateSettings({ fontSize }),
+  );
+  grid.append(row("Text size", size));
 
-  const imageWidth = document.createElement("input");
-  imageWidth.type = "number";
-  imageWidth.className = "settings-size";
-  imageWidth.min = String(IMAGE_WIDTH_MIN);
-  imageWidth.max = String(IMAGE_WIDTH_MAX);
+  const uiSize = numberField(
+    "UI font size in pixels",
+    UI_SIZE_MIN,
+    UI_SIZE_MAX,
+    () => getSettings().uiFontSize,
+    (uiFontSize) => updateSettings({ uiFontSize }),
+  );
+  grid.append(row("UI size", uiSize));
+
+  const imageWidth = numberField(
+    "Maximum image width in percent",
+    IMAGE_WIDTH_MIN,
+    IMAGE_WIDTH_MAX,
+    () => getSettings().imageMaxWidth,
+    (imageMaxWidth) => updateSettings({ imageMaxWidth }),
+  );
   imageWidth.step = "5";
-  imageWidth.setAttribute("aria-label", "Maximum image width in percent");
-  imageWidth.value = String(getSettings().imageMaxWidth);
-  imageWidth.addEventListener("change", () => {
-    const parsed = Number.parseInt(imageWidth.value, 10);
-    const pct = Number.isNaN(parsed)
-      ? getSettings().imageMaxWidth
-      : Math.min(IMAGE_WIDTH_MAX, Math.max(IMAGE_WIDTH_MIN, parsed));
-    imageWidth.value = String(pct);
-    updateSettings({ imageMaxWidth: pct });
-  });
   const percent = document.createElement("span");
   percent.className = "settings-suffix";
   percent.textContent = "%";
@@ -194,6 +188,7 @@ function build(): HTMLElement {
     font.value = getSettings().fontFamily;
     previewFont.value = getSettings().previewFontFamily;
     size.value = String(getSettings().fontSize);
+    uiSize.value = String(getSettings().uiFontSize);
     imageWidth.value = String(getSettings().imageMaxWidth);
     selectRadio(theme, getSettings().theme);
     selectRadio(openMode, getSettings().defaultMode);
@@ -213,6 +208,34 @@ function build(): HTMLElement {
   card.append(title, grid, footer);
   root.append(card);
   return root;
+}
+
+/** numberField builds a bounded number input that applies its clamped
+    value through set and re-reads it through get. */
+function numberField(
+  label: string,
+  min: number,
+  max: number,
+  get: () => number,
+  set: (value: number) => void,
+): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = "number";
+  input.className = "settings-size";
+  input.min = String(min);
+  input.max = String(max);
+  input.step = "1";
+  input.setAttribute("aria-label", label);
+  input.value = String(get());
+  input.addEventListener("change", () => {
+    const parsed = Number.parseInt(input.value, 10);
+    const value = Number.isNaN(parsed)
+      ? get()
+      : Math.min(max, Math.max(min, parsed));
+    input.value = String(value);
+    set(value);
+  });
+  return input;
 }
 
 /** fontInput builds a font-family field fed by the system-fonts datalist. */

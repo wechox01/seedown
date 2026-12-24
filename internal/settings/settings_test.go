@@ -42,6 +42,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		FontFamily:        "JetBrains Mono",
 		PreviewFontFamily: "Noto Serif",
 		FontSize:          16,
+		UiFontSize:        14,
 		ImageMaxWidth:     75,
 		DefaultMode:       ModePreview,
 		DefaultNewline:    fileio.NewlineCRLF,
@@ -61,7 +62,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestLoadNormalizesUnknownValues(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FileName)
-	stored := `{"theme":"sepia","fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"imageMaxWidth":-3,"defaultMode":"both","defaultNewline":"CR"}`
+	stored := `{"theme":"sepia","fontFamily":"X","previewFontFamily":"Y","fontSize":-3,"uiFontSize":-3,"imageMaxWidth":-3,"defaultMode":"both","defaultNewline":"CR"}`
 	if err := os.WriteFile(path, []byte(stored), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +72,7 @@ func TestLoadNormalizesUnknownValues(t *testing.T) {
 		t.Fatalf("Load error = %v", err)
 	}
 	def := Defaults()
-	want := Settings{Theme: def.Theme, FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, ImageMaxWidth: def.ImageMaxWidth, DefaultMode: def.DefaultMode, DefaultNewline: def.DefaultNewline}
+	want := Settings{Theme: def.Theme, FontFamily: "X", PreviewFontFamily: "Y", FontSize: def.FontSize, UiFontSize: def.UiFontSize, ImageMaxWidth: def.ImageMaxWidth, DefaultMode: def.DefaultMode, DefaultNewline: def.DefaultNewline}
 	if got != want {
 		t.Errorf("Load = %+v, want %+v", got, want)
 	}
@@ -120,6 +121,22 @@ func TestLoadClampsFontSize(t *testing.T) {
 	}
 	if got.FontSize != maxFontSize {
 		t.Errorf("Load fontSize = %d, want %d", got.FontSize, maxFontSize)
+	}
+}
+
+func TestLoadClampsUiFontSize(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, FileName)
+	if err := os.WriteFile(path, []byte(`{"uiFontSize":99}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := NewIn(dir).Load()
+	if err != nil {
+		t.Fatalf("Load error = %v", err)
+	}
+	if got.UiFontSize != maxUiFontSize {
+		t.Errorf("Load uiFontSize = %d, want %d", got.UiFontSize, maxUiFontSize)
 	}
 }
 
