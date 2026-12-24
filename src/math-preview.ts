@@ -187,6 +187,8 @@ const mathPreviewPlugin = ViewPlugin.fromClass(
     }
 
     destroy(): void {
+      cancelAnimationFrame(scheduled);
+      scheduled = 0;
       this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
       window.removeEventListener("resize", this.onResize);
       hideMathPreview();
