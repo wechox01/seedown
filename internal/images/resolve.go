@@ -68,6 +68,9 @@ func resolveLocal(baseDir, src string) (string, error) {
 			path = decoded
 		}
 	}
+	// Windows paths use backslashes as separators; normalize before the
+	// drive-letter handling below, so file:C:\pics\a.png resolves.
+	path = strings.ReplaceAll(path, `\`, "/")
 	// Browser file URLs put a slash before Windows drive letters.
 	if len(path) >= 4 && path[0] == '/' &&
 		isASCIIAlpha(path[1]) && path[2] == ':' && path[3] == '/' {
@@ -76,7 +79,6 @@ func resolveLocal(baseDir, src string) (string, error) {
 	if path == "" {
 		return "", errUnresolvable
 	}
-	path = strings.ReplaceAll(path, `\`, "/")
 
 	root := ""
 	windowsBase := hasDrivePrefix(baseDir) || strings.HasPrefix(baseDir, `\`)
