@@ -21,7 +21,7 @@ func TestLoadCreatesDefaults(t *testing.T) {
 		t.Errorf("Load = %+v, want the defaults %+v", st, Defaults())
 	}
 	// The defaults are stored, so the file now exists.
-	if _, err := os.Stat(svc.Path()); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, FileName)); err != nil {
 		t.Errorf("the defaults were not stored: %v", err)
 	}
 }

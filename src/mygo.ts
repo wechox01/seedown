@@ -183,12 +183,10 @@ export const SettingsService = {
   /**
    * Load returns the stored settings. When no file exists yet it returns the
    * defaults and stores them. When the file does not parse it is kept as
-   * FileName.bak and the defaults take its place, so the user's data
-   * survives under the backup while the app keeps working.
+   * FileName.bak when possible and the defaults take its place, so the
+   * user's data survives under the backup while the app keeps working.
    */
   load: bind<[], Settings>("SettingsService.Load", () => []),
-  /** Path returns the file the settings are stored in. */
-  path: bind<[], string>("SettingsService.Path", () => []),
   /**
    * Save stores st, replacing the file atomically. Invalid fields are
    * normalized to their defaults before writing.

@@ -124,11 +124,6 @@ func NewIn(dir string) *SettingsService {
 	return &SettingsService{path: filepath.Join(dir, FileName)}
 }
 
-// Path returns the file the settings are stored in.
-func (s *SettingsService) Path() string {
-	return s.path
-}
-
 // Load returns the stored settings. When no file exists yet it returns the
 // defaults and stores them. When the file does not parse it is kept as
 // FileName.bak when possible and the defaults take its place, so the
