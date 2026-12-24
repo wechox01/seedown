@@ -18,6 +18,7 @@ import { refreshEditor, restoreEditorScroll, showTab, scrollToLine } from "./edi
 import { tabTitle } from "./paths";
 import { closeTab, newTab, openFiles } from "./tabs";
 import { previewTargetLine, scrollPreviewToEditor } from "./scrollsync";
+import { onSettingsChanged } from "./settings";
 
 let tabbar: HTMLElement;
 let editorHost: HTMLElement;
@@ -68,7 +69,7 @@ export function onPreviewRendered(fn: PreviewListener): () => void {
 /** refreshPreview drops the rendered-preview cache and re-renders the
  * active preview, for inputs outside the document such as the preview
  * font and image width settings. */
-export function refreshPreview(): void {
+function refreshPreview(): void {
   previewRendered = undefined;
   cancelPreviewRender();
   if (mode !== "preview") return;
@@ -117,6 +118,17 @@ export function initUI(): void {
     ?.addEventListener("click", () => void openFiles());
 
   onChange(sync);
+  // The preview's font and image width come from the preferences: drop
+  // the rendered cache when they change so the pane does not wait for
+  // the next edit.
+  onSettingsChanged((patch) => {
+    if (
+      patch.previewFontFamily !== undefined ||
+      patch.imageMaxWidth !== undefined
+    ) {
+      refreshPreview();
+    }
+  });
   sync();
 }
 
