@@ -216,10 +216,6 @@ export function openImage(src: string, alt = ""): void {
   caption.className = "lightbox-caption";
   caption.textContent = alt;
 
-  const hint = document.createElement("div");
-  hint.className = "lightbox-hint";
-  hint.textContent = "Scroll or +/− to zoom · Drag or arrow keys to move · Esc to close";
-
   const onKey = (e: KeyboardEvent): void => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -275,7 +271,7 @@ export function openImage(src: string, alt = ""): void {
   current = state;
 
   stage.append(image);
-  overlay.append(stage, hud, caption, hint);
+  overlay.append(stage, hud, caption);
   document.body.append(overlay);
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("resize", onResize);
@@ -299,7 +295,6 @@ export function openImage(src: string, alt = ""): void {
         ? `Image could not be loaded: ${alt}`
         : "Image could not be loaded";
       caption.classList.add("error");
-      hint.hidden = true;
     },
     { once: true },
   );
