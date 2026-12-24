@@ -104,7 +104,9 @@ they show. The modules are:
 - `editor.ts` — one CodeMirror 6 `EditorView` serves every tab.
   Switching tabs swaps in that tab's own `EditorState`, which carries
   the document, cursor, undo history and scroll position, so tabs are
-  independent with a single view. Its syntax highlight style resolves
+  independent with a single view. Other modules reach the view through
+  `view.ts`, which keeps it off the editor module's import graph. Its
+  syntax highlight style resolves
   colors through the CSS variables in `style.css`, so the editor follows
   the light and dark themes without reconfiguring state. A small inline
   parser marks `$…$` and `$$…$$` math as opaque, so markdown link syntax
@@ -187,6 +189,8 @@ they show. The modules are:
 - `settings-ui.ts`, `modal.ts` — the settings dialog and the
   promise-based dialogs for unsaved changes and errors; both restore
   focus to the element they came from when they close.
+- `paths.ts`, `escapes.ts` — pure helpers: the tab display name and
+  the extended-mode escape decoding, with vitest tests.
 - `ui.ts` — the app shell: tab bar, open and new buttons, mode switch,
   which pane shows, the Seedown landing page when no tab is open, and
   the lazy preview. It skips tab bar rebuilds and preview renders whose
@@ -304,4 +308,5 @@ The window is a web page, so the harness drives it with `eval` only
 dispatched on `window`, and text insertion uses
 `document.execCommand("insertText")`. The page exposes `__seedownDoc()`
 (the active document) and `__seedownSetPath()` (fake a file path) for
-assertions. Native file dialogs cannot be automated.
+assertions. Native file dialogs cannot be automated. The page's pure
+logic (tab titles, escape decoding) is covered by `pnpm test` (vitest).
