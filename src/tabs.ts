@@ -16,7 +16,9 @@ import { createState } from "./editor";
 import { alertError, confirmUnsaved } from "./modal";
 import { tabTitle } from "./paths";
 
-/** tabTitle is the tab's display name; lives in paths.ts. */
+/** savingTabs holds the save in flight per tab, so rapid saves cannot
+ * overlap: an older write must not land after a newer one. */
+const savingTabs = new Map<number, Promise<boolean>>();
 
 /** addDocumentTab opens an untitled or loaded document in a new tab,
     shown in the configured default mode. */
@@ -132,9 +134,28 @@ export async function openPendingFiles(): Promise<void> {
   await openPaths(paths);
 }
 
+/** serializeSave runs save, waiting for any save of the same tab in
+ * flight so writes land in request order. */
+async function serializeSave(tab: Tab, save: () => Promise<boolean>): Promise<boolean> {
+  const previous = savingTabs.get(tab.id);
+  if (previous) await previous.catch(() => {});
+  const run = save();
+  savingTabs.set(tab.id, run);
+  try {
+    return await run;
+  } finally {
+    if (savingTabs.get(tab.id) === run) savingTabs.delete(tab.id);
+  }
+}
+
 /** saveTab writes the tab's content with its encoding and newline. */
 async function saveTab(tab: Tab): Promise<boolean> {
-  if (!tab.path) return saveTabAs(tab);
+  return serializeSave(tab, () => saveTabNow(tab));
+}
+
+/** saveTabNow performs the write; saveTab wraps it with serialization. */
+async function saveTabNow(tab: Tab): Promise<boolean> {
+  if (!tab.path) return saveTabAsNow(tab);
   // Snapshot the doc before saving: if the user types while the backend
   // writes, the dirty flag reappears and the snapshot identifies it.
   const doc = tab.state.doc;
@@ -153,6 +174,11 @@ async function saveTab(tab: Tab): Promise<boolean> {
 
 /** saveTabAs asks where to write the tab's content. */
 async function saveTabAs(tab: Tab): Promise<boolean> {
+  return serializeSave(tab, () => saveTabAsNow(tab));
+}
+
+/** saveTabAsNow performs the write; saveTabAs wraps it with serialization. */
+async function saveTabAsNow(tab: Tab): Promise<boolean> {
   let path: string;
   const doc = tab.state.doc;
   try {
