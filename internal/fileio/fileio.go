@@ -185,6 +185,11 @@ func ReadFile(path string) (OpenedFile, error) {
 		return OpenedFile{}, fmt.Errorf("%w: %s is %d bytes, more than the %d byte limit",
 			ErrTooLarge, path, info.Size(), MaxFileSize)
 	}
+	// A FIFO or device file reports a zero size and would block the read
+	// below; only regular files are opened.
+	if !info.Mode().IsRegular() {
+		return OpenedFile{}, fmt.Errorf("open %s: not a regular file", path)
+	}
 	// Preallocate from the stat size, while the limit still bounds a file
 	// that grows between the stat and the read.
 	var buf bytes.Buffer
