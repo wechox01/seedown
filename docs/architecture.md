@@ -132,8 +132,7 @@ they show. The modules are:
   document: image clicks open `lightbox.ts`, web links go through
   `links.ts` to the system browser, in-page anchors such as footnote
   references scroll within the preview and never navigate the webview,
-  and hover shows `tooltip.ts` with the link URL, image description or
-  footnote text.
+  and hover shows `tooltip.ts` with the link URL or footnote text.
 - `lightbox.ts` — the image viewer overlay: fits the image to the window,
   zooms around the pointer with the wheel, buttons or `+`/`-`/`0`, pans
   by dragging or with the arrow keys, and closes on Escape or a click on

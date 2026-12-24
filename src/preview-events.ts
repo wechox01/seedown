@@ -1,6 +1,6 @@
 // Preview interactions: links open in the browser, in-page anchors such
 // as footnotes scroll inside the rendered document, images open in the
-// lightbox, and hovering shows the destination, description or footnote.
+// lightbox, and hovering links shows the destination or footnote.
 
 import { isWebLink, openWebLink } from "./links";
 import { openImage } from "./lightbox";
@@ -43,11 +43,8 @@ function footnoteText(root: HTMLElement, hash: string): string {
     .trim();
 }
 
-/** hoverText returns the tooltip text for an image or anchor in root. */
+/** hoverText returns the tooltip text for an anchor in root. */
 function hoverText(root: HTMLElement, hit: Element): string {
-  if (hit instanceof HTMLImageElement) {
-    return imageDescription(hit);
-  }
   if (!(hit instanceof HTMLAnchorElement)) return "";
   const href = hit.getAttribute("href") ?? "";
   if (href.startsWith("#fn:")) return footnoteText(root, href);
@@ -96,7 +93,7 @@ export function attachPreviewEvents(root: HTMLElement): void {
   let hovered: Element | null = null;
   const updateHover = (event: MouseEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
-    const hit = target?.closest("img, a[href]") ?? null;
+    const hit = target?.closest("a[href]") ?? null;
     if (!hit || !root.contains(hit)) {
       if (hovered) {
         hovered = null;

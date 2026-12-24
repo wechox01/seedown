@@ -23,8 +23,8 @@ Windows, Linux and macOS.
   the same part of the document in view. The preview stack loads on the
   first preview, so editing starts light.
 - Preview interaction: web links open in the system browser, footnote
-  references jump within the preview, and hovering shows a link's URL,
-  an image's description or a footnote's text. Clicking an image opens a
+  references jump within the preview, and hovering shows a link's URL or
+  a footnote's text. Clicking an image opens a
   lightbox fitted to the window with wheel, button and keyboard zoom,
   drag and arrow-key panning, and Escape or a backdrop click closes it.
 - Editor navigation: Ctrl+click (Cmd+click on macOS) on a Markdown link,
