@@ -15,6 +15,7 @@ func TestValidate(t *testing.T) {
 		{name: "http", url: "http://example.com", ok: true},
 		{name: "mailto", url: "mailto:user@example.com", ok: true},
 		{name: "upper case scheme", url: "HTTPS://example.com", ok: true},
+		{name: "surrounding whitespace", url: "  https://example.com  ", ok: true},
 		{name: "empty", url: "", ok: false},
 		{name: "relative", url: "/docs/readme.md", ok: false},
 		{name: "javascript", url: "javascript:alert(1)", ok: false},
