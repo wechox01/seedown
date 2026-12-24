@@ -84,5 +84,6 @@ go tool mygo build -platform windows/amd64,linux/amd64,darwin/amd64,darwin/arm64
 ```sh
 go tool mygo generate  # 修改绑定的 Go 服务后,重新生成类型化的前端绑定
 pnpm run typecheck     # TypeScript 类型检查
+pnpm test              # 前端单元测试
 go test ./...          # Go 测试
 ```

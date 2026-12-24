@@ -102,5 +102,6 @@ For development checks:
 go tool mygo generate  # regenerate the typed frontend bindings after
                        # changing a bound Go service
 pnpm run typecheck     # TypeScript check
+pnpm test              # frontend unit tests
 go test ./...          # Go tests
 ```
