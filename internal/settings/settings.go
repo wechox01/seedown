@@ -66,13 +66,16 @@ type Settings struct {
 }
 
 const (
-	// minFontSize and maxFontSize bound the stored font size.
+	// minFontSize and maxFontSize bound the stored font size. The
+	// frontend mirrors these as FONT_MIN/FONT_MAX in src/settings.ts.
 	minFontSize = 10
 	maxFontSize = 32
-	// minUiFontSize and maxUiFontSize bound the stored UI font size.
+	// minUiFontSize and maxUiFontSize bound the stored UI font size; the
+	// frontend mirrors these as UI_SIZE_MIN/UI_SIZE_MAX.
 	minUiFontSize = 10
 	maxUiFontSize = 18
-	// minImageWidth and maxImageWidth bound the stored image width.
+	// minImageWidth and maxImageWidth bound the stored image width; the
+	// frontend mirrors these as IMAGE_WIDTH_MIN/IMAGE_WIDTH_MAX.
 	minImageWidth = 10
 	maxImageWidth = 100
 )
@@ -155,11 +158,12 @@ func (s *SettingsService) Load() (Settings, error) {
 	return normalize(st), nil
 }
 
-// Save stores st, replacing the file atomically.
+// Save stores st, replacing the file atomically. Invalid fields are
+// normalized to their defaults before writing.
 func (s *SettingsService) Save(st Settings) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.save(st)
+	return s.save(normalize(st))
 }
 
 func (s *SettingsService) save(st Settings) error {

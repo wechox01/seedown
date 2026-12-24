@@ -60,6 +60,27 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	}
 }
 
+func TestSaveNormalizesInvalidValues(t *testing.T) {
+	dir := t.TempDir()
+	svc := NewIn(dir)
+
+	in := Defaults()
+	in.FontSize = 99
+	in.Theme = "sepia"
+	if err := svc.Save(in); err != nil {
+		t.Fatalf("Save error = %v", err)
+	}
+	got, err := svc.Load()
+	if err != nil {
+		t.Fatalf("Load error = %v", err)
+	}
+	want := Defaults()
+	want.FontSize = maxFontSize
+	if got != want {
+		t.Errorf("Load = %+v, want %+v", got, want)
+	}
+}
+
 func TestLoadNormalizesUnknownValues(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FileName)

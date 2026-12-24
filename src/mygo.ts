@@ -189,7 +189,10 @@ export const SettingsService = {
   load: bind<[], Settings>("SettingsService.Load", () => []),
   /** Path returns the file the settings are stored in. */
   path: bind<[], string>("SettingsService.Path", () => []),
-  /** Save stores st, replacing the file atomically. */
+  /**
+   * Save stores st, replacing the file atomically. Invalid fields are
+   * normalized to their defaults before writing.
+   */
   save: bind<[Settings], void>("SettingsService.Save", (st: Settings) => [st]),
 } as const;
 
