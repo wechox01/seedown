@@ -37,6 +37,7 @@ let wordsLabel: HTMLElement;
 
 let shownTabId = 0;
 let shownMode = mode;
+let shownPath = "";
 let refreshTimer = 0;
 // analyzedDoc is the document the stats on display belong to; while it
 // matches the active doc, no further refresh is needed.
@@ -91,7 +92,12 @@ export function initStatusbar(): void {
  */
 function scheduleSync(): void {
   const tab = activeTab();
-  if (!tab || tab.id !== shownTabId || mode !== shownMode) {
+  if (
+    !tab ||
+    tab.id !== shownTabId ||
+    mode !== shownMode ||
+    tab.path !== shownPath
+  ) {
     closeMenu();
     window.clearTimeout(refreshTimer);
     refreshNow();
@@ -112,6 +118,7 @@ function refreshNow(): void {
   }
   shownTabId = tab.id;
   shownMode = mode;
+  shownPath = tab.path;
   modeLabel.textContent = mode === "edit" ? "Edit" : "Preview";
   pathLabel.textContent = tab.path || "Untitled";
   pathLabel.title = pathLabel.textContent;
