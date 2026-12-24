@@ -38,6 +38,11 @@ import { mathPreviewExtension } from "./math-preview";
 
 let view: EditorView | undefined;
 
+/** shownId is the tab whose state the view currently holds, 0 before
+ * any tab was shown. Scroll handlers compare against it, so a scroll
+ * that lands after a tab switch writes to the right tab. */
+let shownId = 0;
+
 /** getEditorView returns the single editor view, or undefined before init. */
 export function getEditorView(): EditorView | undefined {
   return view;
@@ -297,7 +302,9 @@ export function initEditor(host: HTMLElement): void {
   view = new EditorView({ extensions, parent: host });
   view.scrollDOM.addEventListener("scroll", () => {
     const tab = activeTab();
-    if (tab) tab.scrollTop = view!.scrollDOM.scrollTop;
+    // A scroll event can arrive after the view already shows another
+    // tab; only the tab still on screen takes the position.
+    if (tab && tab.id === shownId) tab.scrollTop = view!.scrollDOM.scrollTop;
   });
 }
 
@@ -312,10 +319,33 @@ export function createState(content: string): EditorState {
  */
 export function showTab(tab: Tab): void {
   if (!view) return;
+  shownId = tab.id;
   view.setState(tab.state);
-  view.scrollDOM.scrollTop = tab.scrollTop;
-  view.requestMeasure();
+  restoreScroll(tab);
   if (mode === "edit") view.focus();
+}
+
+/** restoreScroll puts the tab's saved position back after the state
+ * swap has been measured; setting it directly races the layout and
+ * lands somewhere else. The tab's id is captured at schedule time so
+ * the write only acts when the tab is still on screen. */
+function restoreScroll(tab: Tab): void {
+  const id = tab.id;
+  view!.requestMeasure({
+    read() {},
+    write() {
+      if (shownId === id) view!.scrollDOM.scrollTop = tab.scrollTop;
+    },
+  });
+}
+
+/** restoreEditorScroll re-applies the active tab's saved position when
+ * the editor pane comes back: while hidden, the restore done at
+ * showTab time had nothing to act on. */
+export function restoreEditorScroll(): void {
+  const tab = activeTab();
+  if (!view || !tab || tab.id !== shownId) return;
+  restoreScroll(tab);
 }
 
 /** refreshEditor re-measures the view, e.g. after the pane was hidden. */

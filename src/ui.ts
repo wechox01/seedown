@@ -14,7 +14,7 @@ import {
   type Mode,
   type Tab,
 } from "./state";
-import { refreshEditor, showTab, scrollToLine } from "./editor";
+import { refreshEditor, restoreEditorScroll, showTab, scrollToLine } from "./editor";
 import { closeTab, newTab, openFiles, tabTitle } from "./tabs";
 import { previewTargetLine, scrollPreviewToEditor } from "./scrollsync";
 
@@ -150,8 +150,14 @@ function sync(): void {
     showTab(tab);
   } else if (editorVisible && !editorShown) {
     // The editor pane just came back: show the part of the document the
-    // preview displayed, then re-measure and keep the keyboard there.
-    if (toEdit && previewLine > 0) scrollToLine(previewLine);
+    // preview displayed, keeping the tab's own position when the
+    // preview has nothing to align to, then re-measure and keep the
+    // keyboard there.
+    if (toEdit && previewLine > 0) {
+      scrollToLine(previewLine);
+    } else {
+      restoreEditorScroll();
+    }
     refreshEditor();
   }
   editorShown = editorVisible;
