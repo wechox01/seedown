@@ -14,13 +14,9 @@ import { addTab, activeId, activeTab, notify, removeTab, setActive, tabs, setMod
 import { getSettings } from "./settings";
 import { createState } from "./editor";
 import { alertError, confirmUnsaved } from "./modal";
+import { tabTitle } from "./paths";
 
-/** tabTitle returns the name the tab shows. */
-export function tabTitle(tab: Tab): string {
-  if (!tab.path) return "Untitled";
-  const cut = Math.max(tab.path.lastIndexOf("/"), tab.path.lastIndexOf("\\"));
-  return tab.path.slice(cut + 1) || tab.path;
-}
+/** tabTitle is the tab's display name; lives in paths.ts. */
 
 /** addDocumentTab opens an untitled or loaded document in a new tab,
     shown in the configured default mode. */
@@ -137,22 +133,28 @@ export async function openPendingFiles(): Promise<void> {
 }
 
 /** saveTab writes the tab's content with its encoding and newline. */
-export async function saveTab(tab: Tab): Promise<boolean> {
+async function saveTab(tab: Tab): Promise<boolean> {
   if (!tab.path) return saveTabAs(tab);
+  // Snapshot the doc before saving: if the user types while the backend
+  // writes, the dirty flag reappears and the snapshot identifies it.
+  const doc = tab.state.doc;
   try {
     await FileService.save(saveOptions(tab, tab.path));
   } catch (err) {
     await alertError("Save Failed", String(err));
     return false;
   }
-  tab.dirty = false;
-  notify();
+  if (tab.state.doc === doc) {
+    tab.dirty = false;
+    notify();
+  }
   return true;
 }
 
 /** saveTabAs asks where to write the tab's content. */
-export async function saveTabAs(tab: Tab): Promise<boolean> {
+async function saveTabAs(tab: Tab): Promise<boolean> {
   let path: string;
+  const doc = tab.state.doc;
   try {
     path = await FileService.saveAs(
       saveOptions(tab, tab.path || "Untitled.md"),
@@ -161,10 +163,12 @@ export async function saveTabAs(tab: Tab): Promise<boolean> {
     await alertError("Save As Failed", String(err));
     return false;
   }
-  if (!path) return false; // the user canceled the dialog
+  if (!path) return false;
   tab.path = path;
-  tab.dirty = false;
-  notify();
+  if (tab.state.doc === doc) {
+    tab.dirty = false;
+    notify();
+  }
   return true;
 }
 
@@ -182,7 +186,7 @@ export async function closeTab(id: number): Promise<void> {
   if (!tab) return;
   if (tab.dirty) {
     const choice = await confirmUnsaved(
-      `Save changes to “${tabTitle(tab)}” before closing?`,
+      `Save changes to “${tabTitle(tab.path)}” before closing?`,
     );
     if (choice === "cancel") return;
     if (choice === "save" && !(await saveTab(tab))) return;
