@@ -30,10 +30,12 @@ interface DialogButton {
   kind?: "primary" | "danger";
 }
 
-/** isOverlayOpen reports whether a modal dialog or the image lightbox
- * currently covers the app. */
+/** isOverlayOpen reports whether a modal dialog, the image lightbox, or a
+ * status bar menu currently covers the app. */
 export function isOverlayOpen(): boolean {
-  return document.querySelector(".modal-backdrop, .lightbox") !== null;
+  return (
+    document.querySelector(".modal-backdrop, .lightbox, .sb-menu") !== null
+  );
 }
 
 // showDialog shows one dialog at a time; a dialog opened while another
