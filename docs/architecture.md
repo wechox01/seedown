@@ -1,0 +1,130 @@
+# Architecture
+
+Seedown is a MyGo desktop app: a Go host around the system webview, with
+a TypeScript frontend. The Go side owns everything that needs the
+operating system — file dialogs, file IO, encodings, settings storage —
+and the frontend owns everything the user sees. The two halves talk over
+MyGo's typed IPC.
+
+## Go services and typed IPC
+
+Each backend capability is a small package in `internal/`, exposing a
+struct that `main.go` registers with `mygo.Bind`:
+
+- `internal/fileio` — `FileService` with `open`, `save` and `saveAs`.
+  The methods block on the native dialogs, read and write files, and
+  return or take the encoding and newline of each file. The types
+  `Encoding` (`utf-8`, `utf-8-bom`, `gb18030`, `gbk`) and `Newline`
+  (`CRLF`, `LF`, `CR`) live in this package so code generation sees them.
+- `internal/settings` — `SettingsService` with `load`, `save` and
+  `path`, storing one JSON file under `os.UserConfigDir()`.
+- `internal/appstate` — `AppStateService`, the one bit of shared state
+  between the halves: whether unsaved tabs exist, used by the window
+  close guard, plus `closeWindow` for the frontend to close for real.
+
+`pnpm run generate` (mygo generate) parses the bound packages and writes
+`src/mygo.ts` with typed functions and string-union types for the
+enums. The frontend never builds an IPC call by hand; a service change
+starts with editing Go, then regenerating. Union types require the types
+to sit in a package mygo's generator parses (the module path is a single
+segment, so the types share `internal/fileio` with `FileService`).
+
+Encoding detection in `internal/fileio/encoding.go` runs in a fixed
+order: UTF-8 BOM, UTF-8 validity, GB18030 decode plus round-trip check,
+and UTF-8 as the fallback with invalid bytes mapped to U+FFFD. Saving to
+GBK fails on characters GBK cannot represent instead of silently
+replacing them.
+
+## Frontend modules
+
+`src/` has no UI framework. A hand-written store (`state.ts`) holds the
+tabs, the active tab and the view mode; anything that changes state
+calls `notify()`, and modules subscribed via `onChange` re-read what
+they show. The modules are:
+
+- `editor.ts` — one CodeMirror 6 `EditorView` serves every tab.
+  Switching tabs swaps in that tab's own `EditorState`, which carries
+  the document, cursor, undo history and scroll position, so tabs are
+  independent with a single view.
+- `tabs.ts` — open, save, save-as and close flows over `FileService`.
+  Each tab remembers its encoding and newline; a dirty tab asks before
+  closing.
+- `preview.ts` — the render pipeline (below).
+- `toc.ts` — a line-level heading parser (ATX and setext, skipping
+  fenced and indented code) for the outline sidebar, click-to-scroll in
+  either mode and an entry highlighted to the current position.
+- `statusbar.ts` — mode, path, newline, encoding, and character and
+  word counts. Characters are code points without newlines; words are
+  CJK characters plus runs of ASCII letters and digits. Typing updates
+  are debounced.
+- `search.ts` — the find-and-replace panel. It uses
+  `@codemirror/search`'s query, highlight and replace commands but
+  replaces the default panel UI with its own DOM.
+- `settings.ts` — the single owner of the preferences: load at startup,
+  `updateSettings(patch)` applies at once and persists. Persistence is
+  serialized one write at a time so out-of-order saves cannot leave an
+  older snapshot on disk.
+- `settings-ui.ts`, `modal.ts` — the settings dialog and the
+  promise-based dialogs for unsaved changes and errors.
+- `images.ts` — local image path resolution (below).
+- `ui.ts` — the app shell: tab bar, mode switch, which pane shows.
+
+Keyboard shortcuts are one `keydown` listener on `window` in `main.ts`;
+an open modal takes the keys first.
+
+## Render pipeline
+
+`preview.ts` builds one `markdown-it` instance with the KaTeX,
+task-list and footnote plugins. A core rule stamps every `heading_open`
+token with its source line as `data-line`, which the outline uses to
+scroll the preview. The rendered HTML goes through DOMPurify with
+`RETURN_DOM_FRAGMENT` before insertion. highlight.js colors come from
+two inline stylesheets wrapped in `prefers-color-scheme` media queries,
+so following the system theme needs no rerender.
+
+## Image protocol
+
+The preview may reference local images, which the webview cannot load
+from a page. `internal/images` registers a `seedown-img` protocol
+handler; the frontend rewrites the `src` of local images to
+`seedown-img://localhost/?p=<urlencoded absolute path>`, resolving
+relative paths against the document's directory. The handler accepts
+only absolute paths without `..`, restricted to bitmap extensions (SVG
+is refused as a script risk) that exist as regular files, and serves
+them with `http.ServeContent` for Range support.
+
+## Settings persistence
+
+`SettingsService` stores one JSON document in
+`os.UserConfigDir()/seedown/settings.json`; the first load writes the
+defaults. Values carried: editor font family and size (clamped in both
+the dialog and the loader), path separator display format, default
+newline for new files, and the outline's visibility. The frontend
+applies font settings as CSS variables on the document root, so the
+editor and preview pick them up without rerenders.
+
+## Window close guard
+
+The window's `OnClose` handler asks `AppStateService` whether unsaved
+tabs exist (the frontend reports the flag whenever it changes) and, if
+so, prevents the close and calls `window.__seedownQuitConfirm?.()` in
+the page, which shows the save / don't save / cancel dialog and closes
+the window through `AppStateService.closeWindow` when allowed.
+
+## End-to-end testing
+
+An e2e build embeds the built frontend and links MyGo's automation
+plugin:
+
+```sh
+pnpm run build:web && CGO_ENABLED=0 go build -tags e2e -o /tmp/opencode/seedown-e2e .
+MYGO_AUTOMATION=/tmp/opencode/seedown.sock /tmp/opencode/seedown-e2e &
+mygo-automation open --socket /tmp/opencode/seedown.sock
+```
+
+The window is a web page, so the harness drives it with `eval` only
+(`mygo-automation eval`); key shortcuts are synthetic `KeyboardEvent`s
+dispatched on `window`, and text insertion uses
+`document.execCommand("insertText")`. The page exposes `__seedownDoc()`
+(the active document) and `__seedownSetPath()` (fake a file path) for
+assertions. Native file dialogs cannot be automated.
