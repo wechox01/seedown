@@ -1,25 +1,35 @@
 # Seedown
 
 A minimal Markdown editor for the desktop, built with
-[MyGo](https://github.com/egoist/mygo) and a web frontend.
+[MyGo](https://github.com/egoist/mygo) and a web frontend. It runs on
+Windows, Linux and macOS.
 
 ## Features
 
-- **Tabbed editing** — open many files (Ctrl+O), each tab keeps its own
-  cursor, undo history and scroll position; unsaved tabs are marked with a
-  dot and ask before closing.
-- **CodeMirror 6 editor** with line numbers, line wrapping, search
-  (Ctrl+F), undo/redo and Markdown syntax highlighting.
-- **Live preview** (Ctrl+E) — CommonMark rendering with KaTeX math
-  (`$…$` inline, `$$…$$` block), highlight.js code colors and DOMPurify
-  sanitization.
-- **Local images** — relative and absolute image paths in the document
-  resolve against the document's directory and load through a
-  `seedown-img://` protocol served by the Go side.
-- **Encodings and newlines** — opens and saves UTF-8, UTF-8 BOM and
+- Tabbed editing: open many files, each tab keeps its own cursor, undo
+  history and scroll position; unsaved tabs are marked with a dot and ask
+  before closing.
+- CodeMirror 6 editor with line numbers, line wrapping, Markdown syntax
+  highlighting and undo/redo.
+- Live preview: CommonMark rendering with tables, task lists, footnotes,
+  KaTeX math (`$…$` inline, `$$…$$` block), highlight.js code colors and
+  DOMPurify sanitization.
+- Outline sidebar: the document's headings, with a click to jump and an
+  entry tracking the current position; toggle it from the title bar or a
+  shortcut.
+- Local images: relative and absolute image paths in the document resolve
+  against the document's directory and load through a `seedown-img://`
+  protocol served by the app.
+- Status bar: view mode, file path, newline style, encoding, character
+  and word counts (CJK characters count per character, ASCII text per
+  word).
+- Encodings and newlines: opens and saves UTF-8, UTF-8 BOM and
   GBK/GB18030 files with CRLF, LF or CR newlines, per file.
-- **Save guards** — Ctrl+S saves, Ctrl+Shift+S saves as, and quitting with
-  unsaved tabs asks what to do with them.
+- Find and replace: case, whole-word and regular-expression matching,
+  replace one or all, with a match counter.
+- Settings: editor font and size, path separator display, default
+  newline for new files and the outline's visibility, applied and
+  persisted at once.
 
 ## Keyboard shortcuts
 
@@ -31,9 +41,14 @@ A minimal Markdown editor for the desktop, built with
 | Ctrl+Shift+S | Save as |
 | Ctrl+W | Close tab |
 | Ctrl+E | Toggle edit / preview |
-| Ctrl+F | Search in the document |
+| Ctrl+Shift+T | Toggle the outline sidebar |
+| Ctrl+F | Find |
+| Ctrl+H | Find and replace |
+| Ctrl+, | Settings |
 
-## Development
+On macOS the shortcuts use Cmd instead of Ctrl.
+
+## Build and run
 
 Requirements: Go, pnpm, and the GTK4 / WebKitGTK libraries MyGo needs on
 Linux.
@@ -42,9 +57,21 @@ Linux.
 pnpm install     # frontend dependencies
 mygo dev         # run the app with the Vite dev server and live reload
 pnpm run build   # build the app (and Linux packages) into build/
-pnpm run generate
-pnpm run typecheck
-go test ./...
+```
+
+A production app for other platforms builds from any machine:
+
+```sh
+mygo build -platform windows/amd64,darwin/amd64,darwin/arm64
+```
+
+For development checks:
+
+```sh
+pnpm run generate   # regenerate the typed frontend bindings after
+                    # changing a bound Go service
+pnpm run typecheck  # TypeScript check
+go test ./...       # Go tests
 ```
 
 ## Structure
@@ -60,6 +87,10 @@ src/                  web frontend (TypeScript)
   state.ts            tabs, active tab and view mode
   tabs.ts             open / save / close flows over the backend
   preview.ts          markdown-it + KaTeX + highlight.js + DOMPurify
+  toc.ts              outline sidebar
+  statusbar.ts        status bar statistics
+  search.ts           find-and-replace panel
+  settings.ts         settings load / apply / persist
   images.ts           local image path rewriting
   ui.ts               tab bar, mode switch, panes
   modal.ts            unsaved-changes dialogs
